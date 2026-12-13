@@ -200,21 +200,31 @@ def make_glyph(ch):
  return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="#193e32"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
 
 def source_svg(form):return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{form["view"]}" aria-hidden="true"><path fill="{form["color"]}" d="{form["path"]}"/></svg>'
-cards=''.join(f'<button type="button" class="source-form" data-form="{v["id"]}" aria-pressed="false" style="--form-color:{v["color"]}"><span class="source-form-drawing">{source_svg(v)}</span><span class="source-form-name">{v["name"]}</span><span class="source-form-copy">{v["description"]}</span></button>' for v in forms)
+sources='<div class="fallback-sources">'+''.join(f'<figure>{source_svg(form)}<figcaption>{form["name"]}</figcaption></figure>' for form in forms)+'</div>'
 alphabets=''
 for name,chars in [('Кириллица','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'),('Латиница','ABCDEFGHIJKLMNOPQRSTUVWXYZ')]:
- alphabets+=f'<div class="system-alphabet"><h3>{name}</h3><div class="system-glyph-grid">'
- for ch in chars:
-  svg=make_glyph(ch);alphabets+=f'<button type="button" class="system-glyph has-feature" data-glyph="{ord(ch)}" aria-label="Построение буквы {ch}" aria-pressed="false">{svg}<span>{ch}</span></button>'
+ alphabets+=f'<div class="fallback-alphabet"><h3>{name}</h3><div class="fallback-glyphs">'
+ for ch in chars:alphabets+=f'<div aria-label="Буква {ch}">{make_glyph(ch)}</div>'
  alphabets+='</div></div>'
-section='''<section class="section foundations" id="forms"><div class="section-title"><h2>СНАЧАЛА — ФОРМЫ</h2><span>Четыре исходных элемента → целый алфавит</span></div><p class="system-intro">В основе Букми — изгиб, точка и два вида штриха. Повторяем их, меняем масштаб и направление, соединяем и дорабатываем контуры. Затем убираем лишнее — так появляются характерные вырезы.</p><div class="source-form-grid">'''+cards+'''</div><div class="system-inspector" data-component="all"><div class="construction-topline"><span>КАК СОБИРАЕТСЯ БУКВА</span><button type="button" id="construction-play" aria-label="Воспроизвести построение">Смотреть построение ↗</button></div><div class="construction-layout"><div class="construction-stage"><svg id="construction-canvas" viewBox="0 0 640 360" role="img" aria-label="Анимированное построение буквы А"></svg><span class="construction-stage-caption" id="construction-stage-caption">Соединяем детали и уточняем силуэт</span></div><div class="inspector-copy"><p class="inspector-label" id="construction-counter">03 / 05</p><h3 id="inspector-title">Собираем А</h3><p id="inspector-note"></p><p class="construction-operation" id="construction-operation"></p></div></div><div class="construction-steps" role="group" aria-label="Этапы построения"><button type="button" data-stage="0"><span>01</span>Исходные формы</button><button type="button" data-stage="1"><span>02</span>Масштаб и поворот</button><button type="button" data-stage="2"><span>03</span>Сборка и контур</button><button type="button" data-stage="3"><span>04</span><i id="cut-stage-label">Вырезы</i></button><button type="button" data-stage="4"><span>05</span>Готовая буква</button></div><div class="construction-timeline"><input type="range" id="construction-progress" min="0" max="1000" value="750" aria-label="Ход построения буквы"><span id="construction-status" aria-live="polite">Выбери этап или запусти анимацию</span></div></div><div class="system-map" id="system-map" data-component="all"><div class="system-map-heading"><h3>Один принцип — весь алфавит</h3><button type="button" id="system-show-all" aria-pressed="true">Все формы</button></div><p class="system-selection" id="system-selection">Нажми на любую букву, чтобы посмотреть её построение. Элементы сверху выделяют свою роль во всём алфавите.</p>'''+alphabets+'''</div></section>'''
-p=root/'index.html';page=p.read_text();a=page.index('<section class="section foundations"');b=page.index('</section>',a)+10;page=page[:a]+section+page[b:]
-css=(root/'assets/alphabet-system.css').read_text();a=page.index('.source-form-grid{');b=page.index('</style>',a);page=page[:a]+css+page[b:]
+fallback=sources+'<p class="story-fallback-note">Повторяем исходные элементы, меняем их масштаб и направление, соединяем и уточняем силуэт. Вырезы выделены розовым; цветные части показывают роль форм во всём алфавите.</p>'+alphabets
+section=(root/'scripts/alphabet-story.html').read_text().replace('{{FALLBACK}}',fallback).rstrip()
+p=root/'index.html';page=p.read_text();a=page.index('<section class="section foundations"');b=page.index('</section>',a)+10
+while b<len(page) and page[b] in '\r\n':b+=1
+page=page[:a]+section+page[b:]
+css=(root/'assets/alphabet-system.css').read_text()
+a=page.find('/* Scroll story:')
+if a<0:a=page.index('.source-form-grid{')
+b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=4',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=5',page)
 p.write_text(page)
-data={'forms':forms,'glyphs':meta};behavior=(root/'scripts/alphabet-system-behavior.js').read_text()
+for form in forms:form['bounds']=list(geometry(form['path']).bounds)
+# Scroll motion uses real vector transforms, so point-sampled morph targets are
+# unnecessary in the browser. Keep the published data small and paths exact.
+data={'forms':[{k:v for k,v in form.items() if k!='samples'} for form in forms],
+      'glyphs':[{k:([{rk:rv for rk,rv in r.items() if rk!='rings'} for r in v] if k=='regions' else v) for k,v in item.items() if k not in ('recipe','body','features','hasCuts')} for item in meta]}
+behavior=(root/'scripts/alphabet-system-behavior.js').read_text()
 (root/'assets/alphabet-system.js').write_text('const BUKMI_SYSTEM='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n'+behavior)
 (root/'assets/alphabet-system-data.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
 (root/'assets/alphabet-system-validation.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2))
-print('Built',len(meta),'letters. Complete silhouette coverage and lower-contour checks passed for all letters.')
+print('Built scroll story with',len(meta),'complete glyphs. All silhouette and lower-contour checks passed.')
