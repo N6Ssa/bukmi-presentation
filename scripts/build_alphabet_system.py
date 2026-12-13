@@ -12,7 +12,7 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.basePen import BasePen
 from fontTools.svgLib.path import parse_path
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon, box, Point
 from shapely.ops import unary_union
 from shapely import affinity
 from alphabet_parts import parts
@@ -116,6 +116,7 @@ for lat,cyr in {'A':'А','B':'В','C':'С','E':'С','H':'Н','K':'К','M':'М','
 recipes['E']='Два изгиба соединяем в округлую основу. Справа раскрываем клиновидный просвет, в середине сохраняем короткий выступ.'
 recipes['V']='Два изгиба отражаем в округлую нижнюю чашу. Опоры вытягиваем вверх, а верхнюю линию разделяем одной выемкой.'
 metrics=dict(canvasWidth=280,canvasHeight=215,bodyTop=45,bodyHeight=150,baseline=195)
+curve_d_path='M50 0 C27 0 9 23 9 55 L9 96 Q9 100 16 100 H33 Q40 100 40 95 L40 27 Q40 21 44 26 L50 34 Z'
 meta=[];checks=[]
 def glyph_body(path,ch):
  sub=['M'+v for v in path.split('M') if v]
@@ -149,13 +150,19 @@ def make_glyph(ch):
    source=geometry(forms[3]['path']);sx0,sy0,sx1,sy1=source.bounds
    g=affinity.scale(affinity.translate(source,-sx0,-sy0),xfact=pw/(sx1-sx0),yfact=ph/(sy1-sy0),origin=(0,0))
   elif kind=='curve':g=affinity.scale(geometry(forms[0]['path']),xfact=pw/190,yfact=ph/195,origin=(0,0))
+  elif kind=='curve-d':
+   source=geometry(curve_d_path)
+   g=affinity.scale(source,xfact=pw/100,yfact=ph/100,origin=(0,0))
+  elif kind=='arch-d':
+   source=geometry('M14 25 C25 5 39 0 50 0 C65 0 78 10 86 25 Q89 29 85 33 L69 48 Q66 52 62 49 L50 33 L38 49 Q34 52 31 48 L15 33 Q11 30 14 25 Z')
+   g=affinity.scale(source,xfact=pw/100,yfact=ph/100,origin=(0,0))
   elif kind=='curve-a':
    source=geometry('M50 0 C22 0 0 27 0 56 L0 96 Q0 100 8 100 H35 Q43 100 43 94 L41 28 Q41 21 45 26 L50 33 Z')
    g=affinity.scale(source,xfact=pw/100,yfact=ph/100,origin=(0,0))
   else:continue
   if mirror:g=affinity.scale(g,xfact=-1,yfact=1,origin=(pw/2,ph/2))
   g=affinity.rotate(g,angle,origin=(pw/2,ph/2));g=affinity.translate(g,x,y)
-  (orange if kind=='straight' else grey if kind in ('curve','curve-a') else blue).append(normal(g))
+  (orange if kind=='straight' else grey if kind in ('curve','curve-a','curve-d') else blue).append(normal(g))
  extra_windows={
   'Б':[(55,8,50,35)],'З':[(-5,25,48,55),(75,30,30,40)],
   'П':[(30,65,35,40)],'Р':[(55,40,50,40)],'У':[(-5,52,40,25)],
@@ -177,7 +184,7 @@ def make_glyph(ch):
  # grey source piece; all drawings are ultimately clipped by the font itself.
  grouped=[('curve',stock.intersection(g).buffer(0)) for g in grey if stock.intersection(g).area>.01]
  residual=stock.difference(unary_union([straight,organic,*[g for _,g in grouped]])).buffer(0)
- if residual.area>.00001:
+ if residual.area>.00001 and ch!='Д':
   if grouped:
    i=max(range(len(grouped)),key=lambda i:grouped[i][1].area)
    grouped[i]=('curve',grouped[i][1].union(residual))
@@ -208,22 +215,32 @@ def make_glyph(ch):
   i=kind_index.get(kind,0);kind_index[kind]=i+1
   guides=[v for v in parts[ch] if v[0]==('arch' if kind=='organic' else kind)]
   guide=guides[min(i,len(guides)-1)] if guides else ('',0,0,100,100,0,False)
-  regions.append(dict(kind=kind,path=polygon_path(piece),rings=[samples(r) for poly in polygons(piece) for r in [poly.exterior,*poly.interiors]],bounds=[round(v,3) for v in piece.bounds],angle=guide[5],mirror=guide[6]))
- covered=unary_union([g for _,g in grouped]);error=covered.symmetric_difference(ink.union(cuts)).area
+  entry=dict(kind=kind,opacity=({'curve':.84,'organic':.60,'straight':.80}.get(kind,.98) if ch=='Д' else {'curve':.65,'organic':.68,'straight':.76}.get(kind,.98)),path=polygon_path(piece),rings=[samples(r) for poly in polygons(piece) for r in [poly.exterior,*poly.interiors]],bounds=[round(v,3) for v in piece.bounds],angle=guide[5],mirror=guide[6])
+  if ch=='Д' and kind=='curve':
+   outline_pen=SVGPathPen(None);matrix=(bw/100 if i==0 else -bw/100,0,0,bh/100,bx0 if i==0 else bx0+bw,by0)
+   parse_path(curve_d_path.rstrip(' Z'),TransformPen(outline_pen,matrix))
+   entry['outlinePath']=outline_pen.getCommands()
+  regions.append(entry)
+ colored=unary_union([g for _,g in grouped]);exposed=ink.difference(colored)
+ if ch=='Д':
+  core=Point(bx0+bw*.5,by0+bh*.50)
+  assert ink.contains(core) and not colored.covers(core),'D must retain its black central ink'
+  assert straight.covers(Point(bx0+bw*.5,by0+bh*.85)),'D must have a broad bottom bar'
+ covered=colored.union(ink) if ch=='Д' else colored;error=covered.symmetric_difference(ink.union(cuts)).area
  assert error<.01,(ch,error)
  # Verify the full lower contour is included, for every letter rather than A.
  bottom=body.intersection(box(bx0,by1-bh*.25,bx1,by1+1));missing=bottom.difference(covered).area
  assert missing<.001,(ch,'missing foot',missing)
  features=[v['id'] for v in forms if any(r['kind']==v['id'] for r in regions)]
- item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,bounds=[round(v,6) for v in full_pen.bounds],bodyBounds=[round(v,6) for v in body_pen.bounds],regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(inner_edge),recipe=recipes[ch],hasCuts=bool(cut_polys))
- meta.append(item);checks.append(dict(char=ch,coverageError=round(error,7),missingLowerContour=round(missing,7),bodyTop=round(by0,6),baseline=round(by1,6),bodyHeight=round(bh,6)))
+ item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,baseInk=('#121413' if ch=='Д' else None),bounds=[round(v,6) for v in full_pen.bounds],bodyBounds=[round(v,6) for v in body_pen.bounds],regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(inner_edge),recipe=recipes[ch],hasCuts=bool(cut_polys))
+ meta.append(item);checks.append(dict(char=ch,coverageError=round(error,7),missingLowerContour=round(missing,7),bodyTop=round(by0,6),baseline=round(by1,6),bodyHeight=round(bh,6),exposedInkArea=round(exposed.area,6)))
  key=f'atlas-g-{ord(ch):04x}'
- overlays=''.join(f'<path class="component component-{r["kind"]}" fill="{form_by_id[r["kind"]]["color"]}" opacity="{.68 if r["kind"]=="organic" else .76 if r["kind"]=="straight" else .65}" d="{r["path"]}" stroke="#34453f" stroke-width=".35" stroke-opacity=".5" fill-rule="evenodd"/>' for r in regions)
- overlays+=''.join(f'<path d="{r["path"]}" fill="none" stroke="#34453f" stroke-width=".4" stroke-opacity=".45"/>' for r in regions)
+ overlays=''.join(f'<path class="component component-{r["kind"]}" fill="{form_by_id[r["kind"]]["color"]}" opacity="{r["opacity"]}" d="{r["path"]}" stroke="{"none" if ch=="Д" and r["kind"]=="curve" else "#34453f"}" stroke-width=".35" stroke-opacity=".5" fill-rule="evenodd"/>' for r in regions)
+ overlays+=''.join(f'<path d="{r.get("outlinePath",r["path"])}" fill="none" stroke="#34453f" stroke-width=".4" stroke-opacity=".45"/>' for r in regions)
  if not cuts.is_empty:overlays+=f'<path class="component component-cutout" fill="#d58db2" d="{polygon_path(inner_edge)}"/>'
  # Clip all finished schematics by the actual font path: even a rounding epsilon
  # cannot leave colored material outside a glyph.
- return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="#193e32"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
+ return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="{item["baseInk"] or "#193e32"}"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
 
 def source_svg(form):return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{form["view"]}" aria-hidden="true"><path fill="{form["color"]}" d="{form["path"]}"/></svg>'
 sources='<div class="fallback-sources">'+''.join(f'<figure>{source_svg(form)}<figcaption>{form["name"]}</figcaption></figure>' for form in forms)+'</div>'
@@ -242,7 +259,7 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=7',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=8',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Scroll motion uses real vector transforms, so point-sampled morph targets are

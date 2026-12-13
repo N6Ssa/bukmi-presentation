@@ -7,13 +7,13 @@ def bar(x,y,w,h,angle=0):return module('straight',x,y,w,h,angle)
 def rim(x,y,w,h):return module('cutout',x,y,w,h)
 def pair():
  # A pair of mirrored curvature guides.
- return [bend(-8,-8,76,160),bend(32,-8,76,160,0,True)]
+ return [module('curve-a',0,0,100,100),module('curve-a',0,0,100,100,0,True)]
 parts={
  'А':[module('curve-a',0,0,100,100),module('curve-a',0,0,100,100,0,True),arc(0,0,100,52),bar(0,38,100,64),rim(42,73,15,28)],
  'Б':[bend(0,0,100,100,180),bend(0,0,100,100),module('softbar',58,3,44,98),bar(-1,0,60,101),rim(55,15,50,30)],
  'В':[bend(0,0,100,100,180),bend(0,0,100,100),module('softbar',-1,-1,44,103),bar(33,6,40,96)],
  'Г':[bend(0,0,100,100,180),module('arch',-4,0,43,100,90),bar(16,21,34,81),bar(38,0,64,49)],
- 'Д':pair()+[arc(),bar(-1,71,102,31)],
+ 'Д':[module('curve-d',0,0,100,100),module('curve-d',0,0,100,100,0,True),module('arch-d',0,0,100,100),bar(-1,63,102,39)],
  'Е':[bend(0,0,100,100),bend(0,0,100,100,180),module('arch',-2,0,42,100,90),rim(78,17,28,20),rim(78,54,28,20)],
  'Ж':pair()+[arc(16,0,68,64),bar(0,61,100,40),bar(39,44,23,57),rim(16,-4,20,23),rim(64,-4,20,23),rim(-4,39,23,22),rim(81,39,23,22),rim(16,82,20,24),rim(64,82,20,24)],
  'З':[bend(0,0,100,100),bend(0,0,100,100,180),module('arch',61,0,42,102,90),bar(43,27,24,71),bar(34,48,44,23)],

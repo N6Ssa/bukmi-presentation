@@ -83,7 +83,7 @@
       const id=`scroll-g-${glyph.code}`;
       const clip=create('clipPath',{id},defs);create('path',{d:glyph.path},clip);
       const group=create('g',{'data-story-glyph':glyph.char},glyphLayer);
-      const guide=create('path',{d:glyph.path,fill:'#8c9daa',stroke:'#e8d9c2','stroke-width':.65,opacity:0},group);
+      const guide=create('path',{d:glyph.path,fill:glyph.baseInk||'#8c9daa',stroke:glyph.baseInk?'none':'#e8d9c2','stroke-width':.65,opacity:0},group);
       const pieces=create('g',{'clip-path':`url(#${id})`,'data-exact-construction':glyph.char},group);
       const nodes=isFocus?glyph.regions.map((region,j)=>{
         const form=forms.get(region.kind),[x0,y0,x1,y1]=region.bounds;
@@ -94,16 +94,16 @@
         // Animate the actual, already developed contour of a part. Its fixed
         // mask and the glyph mask never permit a substitute hook to alter the
         // letter's silhouette. No path morphing or mirrored raw primitives.
-        const shape=create('path',{d:region.path,fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:'#34453f','stroke-width':.35,'stroke-opacity':.5,'data-piece':region.kind},wrapper);
+        const shape=create('path',{d:region.path,fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'data-piece':region.kind},wrapper);
         const cx=(x0+x1)/2,cy=(y0+y1)/2;
         const dx=region.kind==='curve'?(cx<metrics.canvasWidth/2?-13:13):region.kind==='straight'&&y1-y0>x1-x0?12:0;
         const dy=region.kind==='organic'?-16:region.kind==='dot'?-20:region.kind==='straight'&&x1-x0>y1-y0?14:0;
         return {shape,region,form,cx,cy,dx,dy,delay:focusLetters.indexOf(glyph.char)*.006+j*.006};
       }):[];
       const stock=create('g',{},group);
-      glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,opacity:region.kind==='organic'?.68:region.kind==='straight'?.76:.65,stroke:'#34453f','stroke-width':.35,'stroke-opacity':.5,'fill-rule':'evenodd'},stock));
+      glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,opacity:region.opacity,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'fill-rule':'evenodd'},stock));
       const outlines=create('g',{'clip-path':`url(#${id})`},group);
-      glyph.regions.forEach(region=>create('path',{d:region.path,fill:'none',stroke:'#34453f','stroke-width':.4,'stroke-linejoin':'round'},outlines));
+      glyph.regions.forEach(region=>create('path',{d:region.outlinePath||region.path,fill:'none',stroke:'#34453f','stroke-width':.4,'stroke-linejoin':'round'},outlines));
       const cut=create('path',{d:glyph.cuts,fill:'#f49bc4'},group);
       const edge=create('g',{'clip-path':`url(#${id})`},group);
       create('path',{d:glyph.cutEdge,fill:'#f4b4d2'},edge);
@@ -143,12 +143,12 @@
       if(isFocus){
         const reveal=ramp(p,.12,.19),joined=ramp(p,.41,.53);
         letter.group.setAttribute('opacity',1);
-        letter.guide.setAttribute('opacity',ramp(p,.105,.17)*(1-finish)*mix(.24,.12,joined));
+        letter.guide.setAttribute('opacity',ramp(p,.105,.17)*(1-finish)*(glyph.baseInk?1:mix(.24,.12,joined)));
         letter.pieces.setAttribute('opacity',reveal*(1-finish));
         for(const node of letter.nodes){
           const t=ramp(p,.14+node.delay,.35+node.delay),scale=mix(.84,1,t);
           node.shape.setAttribute('transform',`translate(${node.dx*(1-t)} ${node.dy*(1-t)}) translate(${node.cx} ${node.cy}) scale(${scale}) translate(${-node.cx} ${-node.cy})`);
-          node.shape.setAttribute('opacity',node.region.kind==='organic'?.68:node.region.kind==='straight'?.76:node.region.kind==='dot'?.98:.65);
+          node.shape.setAttribute('opacity',node.region.opacity);
         }
         letter.stock.setAttribute('opacity',0);
         letter.outlines.setAttribute('opacity',ramp(p,.33,.46)*(1-finish)*.45);
@@ -163,7 +163,7 @@
         const delay=(index%13)*.0015+Math.floor(index/13)*.004;
         const appear=ramp(p,.82+delay,.865+delay);
         letter.group.setAttribute('opacity',appear);
-        letter.guide.setAttribute('opacity',(1-finish)*.12);
+        letter.guide.setAttribute('opacity',(1-finish)*(glyph.baseInk?1:.12));
         letter.pieces.setAttribute('opacity',0);
         letter.stock.setAttribute('clip-path',`url(#${letter.id})`);
         letter.stock.setAttribute('opacity',1-finish);
