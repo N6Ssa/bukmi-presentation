@@ -29,14 +29,6 @@
     const [a,b,c,d]=form.bounds,s=Math.min(home.w/(c-a),home.h/(d-b));
     return pose(home.x,home.y,s,s);
   }
-  function destination(form,region){
-    const [a,b,c,d]=form.bounds,[x0,y0,x1,y1]=region.bounds;
-    const supplied=region.angle||0;
-    const angle=!supplied&&['straight','organic'].includes(form.id)&&(x1-x0)>(y1-y0)*1.3?90:supplied,rad=angle*Math.PI/180;
-    const w=Math.abs((c-a)*Math.cos(rad))+Math.abs((d-b)*Math.sin(rad));
-    const h=Math.abs((c-a)*Math.sin(rad))+Math.abs((d-b)*Math.cos(rad));
-    return pose((x0+x1)/2,(y0+y1)/2,(x1-x0)/w,(y1-y0)/h,angle,region.mirror?-1:1);
-  }
   function gridPose(index){
     const mobile=layout.mobile,isCyr=index<33,i=isCyr?index:index-33;
     const cols=mobile?7:13,cell=mobile?570/7:890/13,s=mobile?.34:.315;
@@ -75,29 +67,38 @@
       const id=`scroll-g-${glyph.code}`;
       const clip=create('clipPath',{id},defs);create('path',{d:glyph.path},clip);
       const group=create('g',{'data-story-glyph':glyph.char},glyphLayer);
-      const guide=create('path',{d:glyph.path,fill:'none',stroke:'#e8d9c2','stroke-width':.8,'stroke-dasharray':'2 4',opacity:0},group);
-      const pieces=create('g',{},group);
+      const guide=create('path',{d:glyph.path,fill:'#8c9daa',stroke:'#e8d9c2','stroke-width':.65,opacity:0},group);
+      const pieces=create('g',{'clip-path':`url(#${id})`,'data-exact-construction':glyph.char},group);
       const nodes=isFocus?glyph.regions.map((region,j)=>{
-        const form=forms.get(region.kind),home=homes[BUKMI_SYSTEM.forms.findIndex(f=>f.id===region.kind)];
-        const globalFrom=sourcePose(form,home);
-        const from=pose((globalFrom.cx-start.x)/start.s,(globalFrom.cy-start.y)/start.s,globalFrom.sx/start.s,globalFrom.sy/start.s);
-        const to=destination(form,region);
-        const shape=create('path',{d:form.path,fill:form.color,opacity:0,'data-piece':region.kind},pieces);
-        return {shape,form,from,to,delay:isFocus?(focusLetters.indexOf(glyph.char)*.008+j*.007):0};
+        const form=forms.get(region.kind),[x0,y0,x1,y1]=region.bounds;
+        const localId=`${id}-part-${j}`;
+        const partClip=create('clipPath',{id:localId},defs);
+        create('path',{d:region.path,'fill-rule':'evenodd'},partClip);
+        const wrapper=create('g',{'clip-path':`url(#${localId})`},pieces);
+        // Animate the actual, already developed contour of a part. Its fixed
+        // mask and the glyph mask never permit a substitute hook to alter the
+        // letter's silhouette. No path morphing or mirrored raw primitives.
+        const shape=create('path',{d:region.path,fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:'#34453f','stroke-width':.35,'stroke-opacity':.5,'data-piece':region.kind},wrapper);
+        const cx=(x0+x1)/2,cy=(y0+y1)/2;
+        const dx=region.kind==='curve'?(cx<100?-13:13):region.kind==='straight'&&y1-y0>x1-x0?12:0;
+        const dy=region.kind==='organic'?-16:region.kind==='dot'?-20:region.kind==='straight'&&x1-x0>y1-y0?14:0;
+        return {shape,region,form,cx,cy,dx,dy,delay:focusLetters.indexOf(glyph.char)*.006+j*.006};
       }):[];
       const stock=create('g',{},group);
-      glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,'fill-rule':'evenodd'},stock));
+      glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,opacity:region.kind==='organic'?.68:region.kind==='straight'?.76:.65,stroke:'#34453f','stroke-width':.35,'stroke-opacity':.5,'fill-rule':'evenodd'},stock));
+      const outlines=create('g',{'clip-path':`url(#${id})`},group);
+      glyph.regions.forEach(region=>create('path',{d:region.path,fill:'none',stroke:'#34453f','stroke-width':.4,'stroke-linejoin':'round'},outlines));
       const cut=create('path',{d:glyph.cuts,fill:'#f49bc4'},group);
       const edge=create('g',{'clip-path':`url(#${id})`},group);
       create('path',{d:glyph.cutEdge,fill:'#f4b4d2'},edge);
       const final=create('path',{d:glyph.path,fill:'#efb0ce',opacity:0},group);
-      letters.push({glyph,index,isFocus,start,end,group,guide,pieces,nodes,stock,cut,edge,final,id});
+      letters.push({glyph,index,isFocus,start,end,group,guide,pieces,nodes,stock,outlines,cut,edge,final,id});
     });
     const annotations=create('g',{},canvas);
     const words=layout.mobile?[
-      ['ОТРАЖАЕМ',90,72],['ПОВОРАЧИВАЕМ',385,73],['РАСТЯГИВАЕМ',80,428]
+      ['ИЗГИБЫ',90,72],['СОЕДИНЕНИЯ',385,73],['ОПОРЫ',80,428]
     ]:[
-      ['ОТРАЖАЕМ',127,44],['ПОВОРАЧИВАЕМ',665,44],['РАСТЯГИВАЕМ',135,294]
+      ['ИЗГИБЫ',127,44],['СОЕДИНЕНИЯ',665,44],['ОПОРЫ',135,294]
     ];
     words.forEach(([word,x,y])=>{const text=create('text',{x,y,class:'construction-callout'},annotations);text.textContent=word;callouts.push(text);});
     const cyr=create('text',{x:layout.mobile?19:62,y:layout.mobile?14:18},annotations);cyr.textContent='КИРИЛЛИЦА / 33';
@@ -113,9 +114,9 @@
     if(!force&&Math.abs(p-previous)<.00001)return;
     previous=p;story.dataset.progress=p.toFixed(5);
     const travel=ramp(p,.72,.88),finish=ramp(p,.965,.999);
-    const originalsOpacity=1-ramp(p,.115,.22);
+    const originalsOpacity=1-ramp(p,.075,.15);
     originals.forEach(node=>node.setAttribute('opacity',originalsOpacity));
-    labels.forEach(node=>node.setAttribute('opacity',1-ramp(p,.08,.17)));
+    labels.forEach(node=>node.setAttribute('opacity',1-ramp(p,.075,.15)));
     const details=ramp(p,.22,.33)*(1-ramp(p,.45,.54));
     callouts.forEach(node=>node.setAttribute('opacity',details));
     gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.79,.9)));
@@ -124,20 +125,21 @@
       const x=mix(start.x,end.x,travel),y=mix(start.y,end.y,travel),s=mix(start.s,end.s,travel);
       letter.group.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
       if(isFocus){
-        const refinement=ramp(p,.43,.53),subtract=ramp(p,.57,.70);
+        const reveal=ramp(p,.12,.19),joined=ramp(p,.41,.53);
         letter.group.setAttribute('opacity',1);
-        letter.guide.setAttribute('opacity',ramp(p,.20,.31)*(1-ramp(p,.54,.64))*.28);
-        letter.pieces.setAttribute('opacity',ramp(p,.075,.12)*(1-refinement));
-        if(p>=.46)letter.pieces.setAttribute('clip-path',`url(#${letter.id})`);else letter.pieces.removeAttribute('clip-path');
+        letter.guide.setAttribute('opacity',ramp(p,.105,.17)*(1-finish)*mix(.24,.12,joined));
+        letter.pieces.setAttribute('opacity',reveal*(1-finish));
         for(const node of letter.nodes){
-          const t=ramp(p,.105+node.delay,.375+node.delay);
-          node.shape.setAttribute('transform',transformed(node.form,node.from,node.to,t));
-          node.shape.setAttribute('opacity',1);
+          const t=ramp(p,.14+node.delay,.35+node.delay),scale=mix(.84,1,t);
+          node.shape.setAttribute('transform',`translate(${node.dx*(1-t)} ${node.dy*(1-t)}) translate(${node.cx} ${node.cy}) scale(${scale}) translate(${-node.cx} ${-node.cy})`);
+          node.shape.setAttribute('opacity',node.region.kind==='organic'?.68:node.region.kind==='straight'?.76:node.region.kind==='dot'?.98:.65);
         }
-        letter.stock.setAttribute('opacity',refinement*(1-finish));
-        if(subtract>=.999)letter.stock.setAttribute('clip-path',`url(#${letter.id})`);else letter.stock.removeAttribute('clip-path');
-        letter.cut.setAttribute('opacity',refinement*(1-subtract));
-        letter.edge.setAttribute('opacity',subtract*(1-finish)*.8);
+        letter.stock.setAttribute('opacity',0);
+        letter.outlines.setAttribute('opacity',ramp(p,.33,.46)*(1-finish)*.45);
+        // The pink operands show material removed at the cut stage, then disappear.
+        // Their geometry stays within the convex envelope of the original glyph.
+        letter.cut.setAttribute('opacity',ramp(p,.52,.57)*(1-ramp(p,.60,.70)));
+        letter.edge.setAttribute('opacity',ramp(p,.56,.67)*(1-finish)*.9);
         letter.final.setAttribute('opacity',finish);
       }else{
         // The rest of the system builds in place, row by row. Keeping these
@@ -145,10 +147,11 @@
         const delay=(index%13)*.0015+Math.floor(index/13)*.004;
         const appear=ramp(p,.74+delay,.83+delay);
         letter.group.setAttribute('opacity',appear);
-        letter.guide.setAttribute('opacity',0);
+        letter.guide.setAttribute('opacity',(1-finish)*.12);
         letter.pieces.setAttribute('opacity',0);
         letter.stock.setAttribute('clip-path',`url(#${letter.id})`);
         letter.stock.setAttribute('opacity',1-finish);
+        letter.outlines.setAttribute('opacity',(1-finish)*.35);
         letter.stock.setAttribute('transform',`translate(0 ${12*(1-appear)})`);
         letter.cut.setAttribute('opacity',0);
         letter.edge.setAttribute('opacity',appear*(1-finish)*.8);

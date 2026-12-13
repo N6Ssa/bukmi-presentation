@@ -123,17 +123,27 @@ def make_glyph(ch):
  body_path=sub[-1] if ch=='Ё' else ''.join(sub[:-1]) if ch in 'ЙIJ' else path
  ink=geometry(path);body=geometry(body_path);dots=ink.difference(body);bx0,by0,bx1,by1=body.bounds;bw=bx1-bx0;bh=by1-by0
  def normal(g):return affinity.translate(affinity.scale(g,xfact=bw/100,yfact=bh/100,origin=(0,0)),bx0,by0)
- windows=[];orange=[];blue=[]
+ windows=[];orange=[];blue=[];grey=[]
  for kind,x,y,pw,ph,angle,mirror in parts[ch]:
   if kind=='cutout':windows.append(normal(box(x,y,x+pw,y+ph)));continue
-  if kind=='straight':g=box(0,0,pw,ph)
+  if kind=='straight':
+   radius=min(pw,ph)*.09;g=box(radius,radius,pw-radius,ph-radius).buffer(radius,resolution=12)
   elif kind=='arch':g=affinity.scale(geometry(arch_path),xfact=pw/190,yfact=ph/135,origin=(0,0))
+  elif kind=='softbar':
+   source=geometry(forms[3]['path']);sx0,sy0,sx1,sy1=source.bounds
+   g=affinity.scale(affinity.translate(source,-sx0,-sy0),xfact=pw/(sx1-sx0),yfact=ph/(sy1-sy0),origin=(0,0))
+  elif kind=='curve':g=affinity.scale(geometry(forms[0]['path']),xfact=pw/190,yfact=ph/195,origin=(0,0))
+  elif kind=='curve-a':
+   source=geometry('M50 0 C22 0 0 27 0 56 L0 96 Q0 100 8 100 H35 Q43 100 43 94 L41 28 Q41 21 45 26 L50 33 Z')
+   g=affinity.scale(source,xfact=pw/100,yfact=ph/100,origin=(0,0))
   else:continue
-  g=affinity.rotate(g,angle,origin=(pw/2,ph/2));g=affinity.translate(g,x,y);(orange if kind=='straight' else blue).append(normal(g))
+  if mirror:g=affinity.scale(g,xfact=-1,yfact=1,origin=(pw/2,ph/2))
+  g=affinity.rotate(g,angle,origin=(pw/2,ph/2));g=affinity.translate(g,x,y)
+  (orange if kind=='straight' else grey if kind in ('curve','curve-a') else blue).append(normal(g))
  extra_windows={
-  'Б':[(55,8,50,35)],'В':[(58,28,45,50)],'З':[(-5,25,48,55),(75,30,30,40)],
+  'Б':[(55,8,50,35)],'З':[(-5,25,48,55),(75,30,30,40)],
   'П':[(30,65,35,40)],'Р':[(55,40,50,40)],'У':[(-5,52,40,25)],
-  'Я':[(-5,40,50,55)],'B':[(58,28,45,50)],'E':[(55,28,48,45)],
+  'Я':[(-5,40,50,55)],'E':[(55,28,48,45)],
   'G':[(50,30,55,50)],'N':[(38,-5,30,45),(12,65,35,40)],
   'P':[(55,40,50,40)],'Q':[(52,65,45,40)],'Y':[(-5,20,45,60)],
   'Z':[(-5,20,35,35),(65,50,40,40)]}
@@ -141,24 +151,22 @@ def make_glyph(ch):
  gaps=body.convex_hull.difference(body);cut_polys=[]
  for gap in polygons(gaps):
   if gap.area>body.area*.0025 and any(gap.intersection(win).area>gap.area*.1 for win in windows):cut_polys.append(gap)
- cuts=unary_union(cut_polys) if cut_polys else Polygon();stock=body.union(cuts)
+ edge_window=unary_union(windows).buffer(max(bw,bh)*.015) if windows else Polygon()
+ cuts=(unary_union(cut_polys).intersection(edge_window) if cut_polys else Polygon());stock=body.union(cuts)
+ inner_edge=cuts.buffer(2).intersection(body).intersection(edge_window)
  straight=stock.intersection(unary_union(orange)).buffer(0) if orange else Polygon()
- organic=stock.intersection(unary_union(blue)).difference(straight).buffer(0) if blue else Polygon()
- curve=stock.difference(straight.union(organic)).buffer(0)
- # Preserve every part of the original body. There is no rectangular foot patch:
- # the residual curvature is the exact remainder of the complete silhouette.
- if not any(p[0]=='curve' for p in parts[ch]):straight=straight.union(curve);curve=Polygon()
+ organic=stock.intersection(unary_union(blue)).buffer(0) if blue else Polygon()
+ # Retain overlapping source contours instead of cutting them into bands.
+ # Any contour refinement needed for complete ink coverage is united with a
+ # grey source piece; all drawings are ultimately clipped by the font itself.
+ grouped=[('curve',stock.intersection(g).buffer(0)) for g in grey if stock.intersection(g).area>.01]
+ residual=stock.difference(unary_union([straight,organic,*[g for _,g in grouped]])).buffer(0)
+ if residual.area>.00001:
+  if grouped:
+   i=max(range(len(grouped)),key=lambda i:grouped[i][1].area)
+   grouped[i]=('curve',grouped[i][1].union(residual))
+  else:straight=straight.union(residual)
  regions=[]
- grouped=[]
- if not curve.is_empty:
-  guides=[v for v in parts[ch] if v[0]=='curve']
-  pieces=[curve]
-  if len(guides)>1:
-   vertical=guides[0][6]!=guides[1][6] or abs(guides[0][5]-guides[1][5])%360!=180
-   half=box(-100,-100,(bx0+bx1)/2,400) if vertical else box(-100,-100,400,(by0+by1)/2)
-   left=curve.intersection(half);right=curve.difference(left)
-   if min(left.area,right.area)>curve.area*.1:pieces=[left,right]
-  grouped.extend(('curve',p) for p in pieces)
  if not organic.is_empty:
   remaining=organic
   for guide in blue:
@@ -178,6 +186,7 @@ def make_glyph(ch):
    if idx is not None:grouped[idx]=('straight',grouped[idx][1].union(remaining))
    else:grouped.append(('straight',remaining))
  grouped.extend(('dot',p) for p in polygons(dots))
+ if ch=='Б':grouped.sort(key=lambda item:{'organic':0,'curve':1,'straight':2,'dot':3}[item[0]])
  kind_index={}
  for kind,piece in grouped:
   i=kind_index.get(kind,0);kind_index[kind]=i+1
@@ -190,11 +199,12 @@ def make_glyph(ch):
  bottom=body.intersection(box(bx0,by1-bh*.25,bx1,by1+1));missing=bottom.difference(covered).area
  assert missing<.001,(ch,'missing foot',missing)
  features=[v['id'] for v in forms if any(r['kind']==v['id'] for r in regions)]
- item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(cuts.buffer(2).intersection(body)),recipe=recipes[ch],hasCuts=bool(cut_polys))
+ item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(inner_edge),recipe=recipes[ch],hasCuts=bool(cut_polys))
  meta.append(item);checks.append(dict(char=ch,coverageError=round(error,7),missingLowerContour=round(missing,7)))
  key=f'atlas-g-{ord(ch):04x}'
- overlays=''.join(f'<path class="component component-{r["kind"]}" fill="{form_by_id[r["kind"]]["color"]}" d="{r["path"]}" fill-rule="evenodd"/>' for r in regions)
- if not cuts.is_empty:overlays+=f'<path class="component component-cutout" fill="#d58db2" d="{polygon_path(cuts.buffer(1.7).intersection(body))}"/>'
+ overlays=''.join(f'<path class="component component-{r["kind"]}" fill="{form_by_id[r["kind"]]["color"]}" opacity="{.68 if r["kind"]=="organic" else .76 if r["kind"]=="straight" else .65}" d="{r["path"]}" stroke="#34453f" stroke-width=".35" stroke-opacity=".5" fill-rule="evenodd"/>' for r in regions)
+ overlays+=''.join(f'<path d="{r["path"]}" fill="none" stroke="#34453f" stroke-width=".4" stroke-opacity=".45"/>' for r in regions)
+ if not cuts.is_empty:overlays+=f'<path class="component component-cutout" fill="#d58db2" d="{polygon_path(inner_edge)}"/>'
  # Clip all finished schematics by the actual font path: even a rounding epsilon
  # cannot leave colored material outside a glyph.
  return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="#193e32"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
@@ -216,7 +226,7 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=5',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=6',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Scroll motion uses real vector transforms, so point-sampled morph targets are
