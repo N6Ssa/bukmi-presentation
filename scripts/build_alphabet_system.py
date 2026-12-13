@@ -115,13 +115,29 @@ for lat,cyr in {'A':'А','B':'В','C':'С','E':'С','H':'Н','K':'К','M':'М','
 
 recipes['E']='Два изгиба соединяем в округлую основу. Справа раскрываем клиновидный просвет, в середине сохраняем короткий выступ.'
 recipes['V']='Два изгиба отражаем в округлую нижнюю чашу. Опоры вытягиваем вверх, а верхнюю линию разделяем одной выемкой.'
+metrics=dict(canvasWidth=280,canvasHeight=215,bodyTop=45,bodyHeight=150,baseline=195)
 meta=[];checks=[]
+def glyph_body(path,ch):
+ sub=['M'+v for v in path.split('M') if v]
+ return sub[-1] if ch=='Ё' else ''.join(sub[:-1]) if ch in 'ЙIJ' else path
 def make_glyph(ch):
- glyph=gs[cmap[ord(ch)]];bp=BoundsPen(gs);glyph.draw(bp);x0,y0,x1,y1=bp.bounds;s=min(158/(x1-x0),170/(y1-y0));w=(x1-x0)*s
- pen=SVGPathPen(gs);glyph.draw(TransformPen(pen,(s,0,0,-s,(200-w)/2-x0*s,195+y0*s)))
- path=pen.getCommands();sub=['M'+v for v in path.split('M') if v]
- body_path=sub[-1] if ch=='Ё' else ''.join(sub[:-1]) if ch in 'ЙIJ' else path
- ink=geometry(path);body=geometry(body_path);dots=ink.difference(body);bx0,by0,bx1,by1=body.bounds;bw=bx1-bx0;bh=by1-by0
+ glyph=gs[cmap[ord(ch)]]
+ raw_pen=SVGPathPen(gs);glyph.draw(raw_pen);raw=raw_pen.getCommands()
+ raw_body=BoundsPen(None);parse_path(glyph_body(raw,ch),raw_body)
+ rx0,ry0,rx1,ry1=raw_body.bounds
+ full=BoundsPen(gs);glyph.draw(full);x0,y0,x1,y1=full.bounds
+ # One cap height for every main body, with isotropic scaling. Diacritics are
+ # excluded from that measurement and keep their original position above it.
+ s=metrics['bodyHeight']/(ry1-ry0);w=(x1-x0)*s
+ pen=SVGPathPen(gs)
+ glyph.draw(TransformPen(pen,(s,0,0,-s,(metrics['canvasWidth']-w)/2-x0*s,metrics['baseline']+ry0*s)))
+ path=pen.getCommands();body_path=glyph_body(path,ch)
+ body_pen=BoundsPen(None);parse_path(body_path,body_pen)
+ full_pen=BoundsPen(None);parse_path(path,full_pen)
+ bx0,by0,bx1,by1=body_pen.bounds;bw=bx1-bx0;bh=by1-by0
+ assert abs(by0-metrics['bodyTop'])<.000001 and abs(by1-metrics['baseline'])<.000001,ch
+ assert full_pen.bounds[0]>=0 and full_pen.bounds[2]<=metrics['canvasWidth'],ch
+ ink=geometry(path);body=geometry(body_path);dots=ink.difference(body)
  def normal(g):return affinity.translate(affinity.scale(g,xfact=bw/100,yfact=bh/100,origin=(0,0)),bx0,by0)
  windows=[];orange=[];blue=[];grey=[]
  for kind,x,y,pw,ph,angle,mirror in parts[ch]:
@@ -199,15 +215,15 @@ def make_glyph(ch):
  bottom=body.intersection(box(bx0,by1-bh*.25,bx1,by1+1));missing=bottom.difference(covered).area
  assert missing<.001,(ch,'missing foot',missing)
  features=[v['id'] for v in forms if any(r['kind']==v['id'] for r in regions)]
- item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(inner_edge),recipe=recipes[ch],hasCuts=bool(cut_polys))
- meta.append(item);checks.append(dict(char=ch,coverageError=round(error,7),missingLowerContour=round(missing,7)))
+ item=dict(char=ch,code=str(ord(ch)),path=path,body=body_path,bounds=[round(v,6) for v in full_pen.bounds],bodyBounds=[round(v,6) for v in body_pen.bounds],regions=regions,features=features,cuts=polygon_path(cuts),cutEdge=polygon_path(inner_edge),recipe=recipes[ch],hasCuts=bool(cut_polys))
+ meta.append(item);checks.append(dict(char=ch,coverageError=round(error,7),missingLowerContour=round(missing,7),bodyTop=round(by0,6),baseline=round(by1,6),bodyHeight=round(bh,6)))
  key=f'atlas-g-{ord(ch):04x}'
  overlays=''.join(f'<path class="component component-{r["kind"]}" fill="{form_by_id[r["kind"]]["color"]}" opacity="{.68 if r["kind"]=="organic" else .76 if r["kind"]=="straight" else .65}" d="{r["path"]}" stroke="#34453f" stroke-width=".35" stroke-opacity=".5" fill-rule="evenodd"/>' for r in regions)
  overlays+=''.join(f'<path d="{r["path"]}" fill="none" stroke="#34453f" stroke-width=".4" stroke-opacity=".45"/>' for r in regions)
  if not cuts.is_empty:overlays+=f'<path class="component component-cutout" fill="#d58db2" d="{polygon_path(inner_edge)}"/>'
  # Clip all finished schematics by the actual font path: even a rounding epsilon
  # cannot leave colored material outside a glyph.
- return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="#193e32"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
+ return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="#193e32"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
 
 def source_svg(form):return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{form["view"]}" aria-hidden="true"><path fill="{form["color"]}" d="{form["path"]}"/></svg>'
 sources='<div class="fallback-sources">'+''.join(f'<figure>{source_svg(form)}<figcaption>{form["name"]}</figcaption></figure>' for form in forms)+'</div>'
@@ -226,12 +242,12 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=6',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=7',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Scroll motion uses real vector transforms, so point-sampled morph targets are
 # unnecessary in the browser. Keep the published data small and paths exact.
-data={'forms':[{k:v for k,v in form.items() if k!='samples'} for form in forms],
+data={'metrics':metrics,'forms':[{k:v for k,v in form.items() if k!='samples'} for form in forms],
       'glyphs':[{k:([{rk:rv for rk,rv in r.items() if rk!='rings'} for r in v] if k=='regions' else v) for k,v in item.items() if k not in ('recipe','body','features','hasCuts')} for item in meta]}
 behavior=(root/'scripts/alphabet-system-behavior.js').read_text()
 (root/'assets/alphabet-system.js').write_text('const BUKMI_SYSTEM='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n'+behavior)

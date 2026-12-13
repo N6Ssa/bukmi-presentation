@@ -2,296 +2,473 @@
   {
     "char": "А",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Б",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "В",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Г",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Д",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Е",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ё",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ж",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "З",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "И",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Й",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "К",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Л",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "М",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Н",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "О",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "П",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Р",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "С",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Т",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "У",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ф",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Х",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ц",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ч",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ш",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Щ",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ъ",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ы",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ь",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Э",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Ю",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Я",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "A",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "B",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "C",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "D",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "E",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "F",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "G",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "H",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "I",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "J",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "K",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "L",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "M",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "N",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "O",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "P",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Q",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "R",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "S",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "T",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "U",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "V",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "W",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "X",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Y",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   },
   {
     "char": "Z",
     "coverageError": 0.0,
-    "missingLowerContour": 0.0
+    "missingLowerContour": 0.0,
+    "bodyTop": 45.0,
+    "baseline": 195.0,
+    "bodyHeight": 150.0
   }
 ]
