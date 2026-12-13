@@ -57,6 +57,7 @@ const BUKMI_SYSTEM={"forms": [{"id": "curve", "name": "Изгиб", "color": "#c
     const glyph=glyphs.get(selected);
     if(component!=='all'&&!glyph.features.includes(component))component=glyph.features[0];
     update();
+    inspector.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }));
   update();
 })();
