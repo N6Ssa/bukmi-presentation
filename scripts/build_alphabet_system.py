@@ -243,7 +243,7 @@ def make_glyph(ch):
  return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 215" aria-hidden="true"><defs><clipPath id="{key}"><path d="{path}"/></clipPath></defs><path class="glyph-base" d="{path}" fill="{item["baseInk"] or "#193e32"}"/><g class="clipped-construction" clip-path="url(#{key})">{overlays}</g></svg>'
 
 def source_svg(form):return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{form["view"]}" aria-hidden="true"><path fill="{form["color"]}" d="{form["path"]}"/></svg>'
-sources='<div class="fallback-sources">'+''.join(f'<figure>{source_svg(form)}<figcaption>{form["name"]}</figcaption></figure>' for form in forms)+'</div>'
+sources='<div class="fallback-sources">'+''.join(f'<figure aria-label="{form["name"]}">{source_svg(form)}</figure>' for form in forms)+'</div>'
 alphabets=''
 for name,chars in [('Кириллица','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'),('Латиница','ABCDEFGHIJKLMNOPQRSTUVWXYZ')]:
  alphabets+=f'<div class="fallback-alphabet"><h3>{name}</h3><div class="fallback-glyphs">'
@@ -259,7 +259,7 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=8',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=9',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Scroll motion uses real vector transforms, so point-sampled morph targets are

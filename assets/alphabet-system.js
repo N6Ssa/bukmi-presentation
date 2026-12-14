@@ -19,7 +19,7 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
   const copies=[...story.querySelectorAll('.story-copy-item')];
   const chapters=[...story.querySelectorAll('.story-chapters li')];
   const boundaries=[0,.12,.40,.56,.74,1];
-  let letters=[],originals=[],labels=[],callouts=[],gridLabels=[];
+  let letters=[],originals=[],callouts=[],gridLabels=[];
   let pending=0,previous=-1,lastStage=-1,layout,grid=[];
 
   function pose(cx,cy,sx,sy,angle=0,mirror=1){return {cx,cy,sx,sy,angle,mirror};}
@@ -59,7 +59,7 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     return {x:cx-metrics.canvasWidth*s/2,y:top-metrics.bodyTop*s,s};
   }
   function build(){
-    previous=-1;lastStage=-1;letters=[];originals=[];labels=[];callouts=[];gridLabels=[];
+    previous=-1;lastStage=-1;letters=[];originals=[];callouts=[];gridLabels=[];
     layout={mobile:narrow.matches};arrangeGrid();
     canvas.replaceChildren();canvas.setAttribute('viewBox',layout.mobile?'0 0 600 800':'0 0 1000 540');
     const defs=create('defs',{},canvas);
@@ -75,8 +75,6 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
       const home=homes[i],from=sourcePose(form,home);
       const path=create('path',{d:form.path,fill:form.color,transform:transformed(form,from,from,0)},scene);
       originals.push(path);
-      const label=create('text',{x:home.x,y:home.y+(layout.mobile?124:135),'text-anchor':'middle',class:'source-name'},scene);label.textContent=form.name;
-      labels.push(label);
     });
     const glyphLayer=create('g',{},canvas);
     BUKMI_SYSTEM.glyphs.forEach((glyph,index)=>{
@@ -133,7 +131,6 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     const travel=ramp(p,.72,.82),finish=ramp(p,.965,.999);
     const originalsOpacity=1-ramp(p,.075,.15);
     originals.forEach(node=>node.setAttribute('opacity',originalsOpacity));
-    labels.forEach(node=>node.setAttribute('opacity',1-ramp(p,.075,.15)));
     const details=ramp(p,.22,.33)*(1-ramp(p,.45,.54));
     callouts.forEach(node=>node.setAttribute('opacity',details));
     gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.82,.89)));
