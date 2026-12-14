@@ -7,9 +7,20 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
   const sticky=story.querySelector('.story-sticky');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const narrow=matchMedia('(max-width: 700px)');
+  const motionToggle=story.querySelector('.story-motion-toggle');
+  let motionOptIn=false;
+  const motionEnabled=()=>!reduced.matches||motionOptIn;
   const forms=new Map(BUKMI_SYSTEM.forms.map(f=>[f.id,f]));
   const metrics=BUKMI_SYSTEM.metrics;
   const focusLetters=['А','Б','В','Г','Д','Ё'];
+  const demonstrations=['А','Б','В','Ё'];
+  const starts=[.14,.32,.50,.68];
+  const explanations=[
+    'Два изгиба разворачиваем навстречу друг другу. Мягкий штрих округляет верх, ровный соединяет нижнюю часть.',
+    'Повторяем изгиб и меняем его масштаб. Слева ставим ровный штрих, справа — мягкий.',
+    'Изгибы разворачиваем в две стороны. Мягкий штрих формирует левую часть, ровный — середину.',
+    'Изгибы соединяем в силуэт. Мягкий штрих связывает части, а точку повторяем дважды.'
+  ];
   const NS='http://www.w3.org/2000/svg';
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -18,9 +29,9 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
   const create=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(parent)parent.append(e);return e;};
   const copies=[...story.querySelectorAll('.story-copy-item')];
   const chapters=[...story.querySelectorAll('.story-chapters li')];
-  const boundaries=[0,.12,.40,.56,.74,1];
+  const boundaries=[0,.12,.845,.875,.94,1];
   let letters=[],originals=[],callouts=[],gridLabels=[];
-  let pending=0,previous=-1,lastStage=-1,layout,grid=[];
+  let previous=-1,lastStage=-1,layout,grid=[];
 
   function pose(cx,cy,sx,sy,angle=0,mirror=1){return {cx,cy,sx,sy,angle,mirror};}
   function transformed(form,from,to,t){
@@ -32,10 +43,10 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     return pose(home.x,home.y,s,s);
   }
   function motherPose(source,p){
-    const t=ramp(p,.025,.09),i=source.index;
-    const x=layout.mobile?[90,230,370,510][i]:source.home.x;
-    const scale=source.pose.sx*mix(1,.32,t);
-    return pose(mix(source.home.x,x,t),mix(source.home.y,274,t),scale,scale);
+    const t=ramp(p,.025,.12),i=source.index;
+    const destination=layout.mobile?[[75,130],[225,130],[375,130],[525,130]][i]:[[125,170],[300,170],[125,375],[300,375]][i];
+    const scale=source.pose.sx*mix(1,layout.mobile?.55:.65,t);
+    return pose(mix(source.home.x,destination[0],t),mix(source.home.y,destination[1],t),scale,scale);
   }
   function contourPath(rings){
     return rings.map(ring=>'M'+ring.map(([x,y])=>x.toFixed(3)+' '+y.toFixed(3)).join('L')+'Z').join('');
@@ -46,13 +57,10 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     flight.path.setAttribute('opacity',visible*mix(1,flight.opacity,ramp(t,.70,.94)));
     flight.path.dataset.flightProgress=t.toFixed(4);
     if(visible<.0001)return;
-    // Copies first travel along the source rail, then grow into their slot.
-    // Delaying the vertical approach keeps later parts out of settled letters.
-    const lowerMobile=layout.mobile&&flight.to[1]>500;
-    const position=lowerMobile?
-      [mix(mix(flight.from[0],300,ramp(t,0,.25)),flight.to[0],ramp(t,.55,.80)),mix(flight.from[1],flight.to[1],ramp(t,.25,.62))]:
-      [mix(flight.from[0],flight.to[0],ramp(t,0,.72)),mix(flight.from[1],flight.to[1],ramp(t,.42,1))];
-    const morph=ramp(t,lowerMobile?.65:.52,.94),rotation=flight.motion.angle*ramp(t,lowerMobile?.58:.42,.94);
+    // Keep the donor figures large and visible. A single enlarged letter
+    // receives their copies, so the origin and transformation stay readable.
+    const position=[mix(flight.from[0],flight.to[0],ramp(t,0,.90)),mix(flight.from[1],flight.to[1],smooth(t))-Math.sin(Math.PI*t)*(layout.mobile?18:32)];
+    const morph=ramp(t,.30,.90),rotation=flight.motion.angle*ramp(t,.15,.88);
     const size=mix(flight.sourceSize,flight.targetSize,morph),c=Math.cos(rotation),s=Math.sin(rotation);
     const project=([x,y])=>[position[0]+(x*c-y*s)*size,position[1]+(x*s+y*c)*size];
     const points=flight.sourcePoints.map((point,i)=>project([mix(point[0],flight.motion.points[i][0],morph),mix(point[1],flight.motion.points[i][1],morph)]));
@@ -91,6 +99,10 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     const top=(mobile?[75,330,585]:[60,315])[Math.floor(i/(mobile?2:3))];
     return {x:cx-metrics.canvasWidth*s/2,y:top-metrics.bodyTop*s,s};
   }
+  function assemblyPose(){
+    const s=layout.mobile?2.15:2.05,cx=layout.mobile?300:725,top=layout.mobile?325:105;
+    return {x:cx-metrics.canvasWidth*s/2,y:top-metrics.bodyTop*s,s};
+  }
   function build(){
     previous=-1;lastStage=-1;letters=[];originals=[];callouts=[];gridLabels=[];
     layout={mobile:narrow.matches};arrangeGrid();
@@ -113,7 +125,8 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     const glyphLayer=create('g',{},canvas);
     const flightLayer=create('g',{'data-flight-layer':'true','pointer-events':'none'},canvas);
     BUKMI_SYSTEM.glyphs.forEach((glyph,index)=>{
-      const isFocus=focusLetters.includes(glyph.char),start=isFocus?focusPose(glyph.char):gridPose(index),end=gridPose(index);
+      const isFocus=focusLetters.includes(glyph.char),isDemo=demonstrations.includes(glyph.char);
+      const joined=isFocus?focusPose(glyph.char):gridPose(index),start=isDemo?assemblyPose():joined,end=gridPose(index);
       const id=`scroll-g-${glyph.code}`;
       const clip=create('clipPath',{id},defs);create('path',{d:glyph.path},clip);
       const globalInk=create('clipPath',{id:`${id}-flight-ink`},defs);
@@ -122,18 +135,18 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
       const guide=create('path',{d:glyph.path,fill:glyph.baseInk||'#8c9daa',stroke:glyph.baseInk?'none':'#e8d9c2','stroke-width':.65,opacity:0},group);
       const draft=create('path',{d:glyph.path,fill:'none',stroke:'#e8d9c2','stroke-width':.55,'stroke-dasharray':'2 4',opacity:0},group);
       const pieces=create('g',{'clip-path':`url(#${id})`,'data-exact-construction':glyph.char},group);
-      const nodes=isFocus?glyph.regions.map((region,j)=>{
+      const nodes=isDemo?glyph.regions.map((region,j)=>{
         const form=forms.get(region.kind),source=sources.get(region.kind);
         const localId=`${id}-part-${j}`;
         const partClip=create('clipPath',{id:localId},defs);
         create('path',{d:region.path,'fill-rule':'evenodd'},partClip);
         const wrapper=create('g',{'clip-path':`url(#${localId})`},pieces);
         const shape=create('path',{d:region.path,fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'data-piece':region.kind},wrapper);
-        const launch=.10+focusLetters.indexOf(glyph.char)*.056+j*.003,duration=.075;
+        const launch=starts[demonstrations.indexOf(glyph.char)]+j*.008,duration=.10;
         const landingClip=create('clipPath',{id:`${localId}-flight`},defs);
         create('path',{d:region.path,transform:`translate(${start.x} ${start.y}) scale(${start.s})`},landingClip);
         const flights=(region.motion||[]).map((motion,unit)=>{
-          const first=launch+unit*.002,to=[start.x+motion.center[0]*start.s,start.y+motion.center[1]*start.s];
+          const first=launch+unit*.003,to=[start.x+motion.center[0]*start.s,start.y+motion.center[1]*start.s];
           const sourceAtLaunch=motherPose(source,first);
           const from=[sourceAtLaunch.cx,sourceAtLaunch.cy];
           const movingId=`${id}-flying-${j}-${unit}`,geometry=create('path',{id:movingId},defs);
@@ -148,7 +161,7 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
         const landing=Math.max(launch+duration,...flights.map(f=>f.start+f.duration));
         return {shape,region,flights,launch,landing};
       }):[];
-      const firstLaunch=isFocus?Math.min(...nodes.map(n=>n.launch)):0,lastLanding=isFocus?Math.max(...nodes.map(n=>n.landing)):0;
+      const firstLaunch=isDemo?Math.min(...nodes.map(n=>n.launch)):0,lastLanding=isDemo?Math.max(...nodes.map(n=>n.landing)):0;
       const stock=create('g',{},group);
       glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,opacity:region.opacity,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'fill-rule':'evenodd'},stock));
       const outlines=create('g',{'clip-path':`url(#${id})`},group);
@@ -157,7 +170,7 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
       const edge=create('g',{'clip-path':`url(#${id})`},group);
       create('path',{d:glyph.cutEdge,fill:'#f4b4d2'},edge);
       const final=create('path',{d:glyph.path,fill:'#efb0ce',opacity:0},group);
-      letters.push({glyph,index,isFocus,start,end,group,guide,draft,pieces,nodes,firstLaunch,lastLanding,stock,outlines,cut,edge,final,id});
+      letters.push({glyph,index,isFocus,isDemo,start,joined,end,group,guide,draft,pieces,nodes,firstLaunch,lastLanding,stock,outlines,cut,edge,final,id});
     });
     const annotations=create('g',{},canvas);
     const words=layout.mobile?[
@@ -172,27 +185,30 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
     render(true);
   }
   function render(force=false){
-    if(reduced.matches)return;
+    if(!motionEnabled())return;
     const rect=story.getBoundingClientRect();
     const range=Math.max(1,story.offsetHeight-sticky.offsetHeight);
     const p=clamp(-rect.top/range);
     if(!force&&Math.abs(p-previous)<.00001)return;
     previous=p;story.dataset.progress=p.toFixed(5);
-    const travel=ramp(p,.72,.82),finish=ramp(p,.965,.999);
+    const travel=ramp(p,.90,.96),finish=ramp(p,.993,1);
     originals.forEach(source=>{
-      source.path.setAttribute('opacity',1-ramp(p,source.lastLaunch+.015,source.lastLaunch+.085));
+      source.path.setAttribute('opacity',1-ramp(p,.82,.855));
       source.path.setAttribute('transform',transformed(source.form,motherPose(source,p),motherPose(source,p),0));
     });
-    const details=ramp(p,.22,.33)*(1-ramp(p,.45,.54));
+    const details=ramp(p,.855,.87)*(1-ramp(p,.89,.92));
     callouts.forEach(node=>node.setAttribute('opacity',details));
-    gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.82,.89)));
+    gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.96,.985)));
     for(const letter of letters){
-      const {isFocus,start,end,glyph,index}=letter;
-      const x=mix(start.x,end.x,travel),y=mix(start.y,end.y,travel),s=mix(start.s,end.s,travel);
+      const {isFocus,isDemo,start,joined,end,glyph,index}=letter;
+      const current=isFocus&&p>=.845?joined:start;
+      const x=mix(current.x,end.x,travel),y=mix(current.y,end.y,travel),s=mix(current.s,end.s,travel);
       letter.group.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
       if(isFocus){
         const settled=ramp(p,letter.lastLanding-.015,letter.lastLanding+.020);
-        letter.group.setAttribute('opacity',1);
+        const overview=ramp(p,.845,.875);
+        const demonstrate=isDemo?ramp(p,letter.firstLaunch-.015,letter.firstLaunch)*(1-ramp(p,Math.min(.825,letter.lastLanding+.020),Math.min(.845,letter.lastLanding+.045))):0;
+        letter.group.setAttribute('opacity',p<.845?demonstrate:overview);
         letter.guide.setAttribute('opacity',settled*(1-finish)*(glyph.baseInk?1:.12));
         letter.draft.setAttribute('opacity',ramp(p,letter.firstLaunch+.012,letter.firstLaunch+.028)*(1-ramp(p,letter.lastLanding,letter.lastLanding+.05))*.12);
         letter.pieces.setAttribute('opacity',1-finish);
@@ -203,18 +219,19 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
           node.shape.dataset.docked=handoff.toFixed(4);
           for(const flight of node.flights)paintFlight(flight,p,handoff);
         }
-        letter.stock.setAttribute('opacity',0);
-        letter.outlines.setAttribute('opacity',docked/letter.nodes.length*(1-finish)*.45);
+        letter.stock.setAttribute('opacity',isDemo?0:1-finish);
+        letter.stock.setAttribute('clip-path',`url(#${letter.id})`);
+        letter.outlines.setAttribute('opacity',(isDemo?docked/letter.nodes.length:1)*(1-finish)*.45);
         // The pink operands show material removed at the cut stage, then disappear.
         // Their geometry stays within the convex envelope of the original glyph.
-        letter.cut.setAttribute('opacity',ramp(p,.52,.57)*(1-ramp(p,.60,.70)));
-        letter.edge.setAttribute('opacity',ramp(p,.56,.67)*(1-finish)*.9);
+        letter.cut.setAttribute('opacity',ramp(p,.875,.89)*(1-ramp(p,.90,.93)));
+        letter.edge.setAttribute('opacity',ramp(p,.89,.93)*(1-finish)*.9);
         letter.final.setAttribute('opacity',finish);
       }else{
         // The rest of the system builds in place, row by row. Keeping these
         // smaller copies local leaves the six large examples readable.
         const delay=(index%13)*.0015+Math.floor(index/13)*.004;
-        const appear=ramp(p,.82+delay,.865+delay);
+        const appear=ramp(p,.96+delay*.35,.98+delay*.35);
         letter.group.setAttribute('opacity',appear);
         letter.guide.setAttribute('opacity',(1-finish)*(glyph.baseInk?1:.12));
         letter.draft.setAttribute('opacity',0);
@@ -228,6 +245,10 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
         letter.final.setAttribute('opacity',finish);
       }
     }
+    let active=0;for(let i=1;i<starts.length;i++)if(p>=starts[i]-.015)active=i;
+    story.dataset.demonstration=demonstrations[active];
+    copies[1].querySelector('h3').textContent='Из фигур — буква '+demonstrations[active];
+    copies[1].querySelector('p').textContent=explanations[active];
     let stage=0;for(let i=1;i<5;i++)if(p>=boundaries[i])stage=i;
     copies.forEach((copy,i)=>{
       const incoming=i===0?1:ramp(p,boundaries[i],boundaries[i]+.012);
@@ -242,20 +263,25 @@ const BUKMI_SYSTEM={"metrics":{"canvasWidth":280,"canvasHeight":215,"bodyTop":45
       story.querySelector('#story-counter').textContent=`0${stage+1} / 05`;
       chapters.forEach((chapter,i)=>{chapter.classList.toggle('is-current',i===stage);if(i===stage)chapter.setAttribute('aria-current','step');else chapter.removeAttribute('aria-current');});
     }
-    story.querySelector('#story-scroll-label').textContent=p>.985?'ДАЛЬШЕ — РАЗРАБОТКА':'ЛИСТАЙ НИЖЕ';
+    story.querySelector('#story-scroll-label').textContent=p>.99?'ДАЛЬШЕ — РАЗРАБОТКА':p>=.12&&p<.845?'СОБИРАЕМ '+demonstrations[active]+' — ЛИСТАЙ НИЖЕ':'ЛИСТАЙ НИЖЕ';
   }
-  function schedule(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;render();});}
+  // Scroll events are already coalesced by the browser. Render immediately so
+  // embedded WebKit views cannot leave the scene waiting for a suspended RAF.
+  function schedule(){render();}
   function mode(){
-    story.classList.toggle('is-static',reduced.matches);
-    story.classList.toggle('story-ready',!reduced.matches);
-    if(!reduced.matches)build();
+    story.classList.toggle('is-static',!motionEnabled());
+    story.classList.toggle('story-ready',motionEnabled());
+    story.classList.toggle('motion-enabled',motionOptIn);
+    motionToggle.hidden=motionEnabled();
+    if(motionEnabled())build();
     else{copies.forEach((copy,i)=>{copy.style.opacity=i===0?1:0;copy.style.transform='none';copy.setAttribute('aria-hidden',String(i!==0));});}
   }
   // Native sticky positioning and passive scroll listeners keep touch, mouse,
   // keyboard and backwards scrolling on the same continuous timeline.
   addEventListener('scroll',schedule,{passive:true});
-  addEventListener('resize',()=>{if(!reduced.matches){if(layout.mobile!==narrow.matches)build();else render(true);}},{passive:true});
+  addEventListener('resize',()=>{if(motionEnabled()){if(layout.mobile!==narrow.matches)build();else render(true);}},{passive:true});
   addEventListener('pageshow',schedule);
+  motionToggle.addEventListener('click',()=>{motionOptIn=true;mode();story.scrollIntoView({behavior:'instant',block:'start'});});
   reduced.addEventListener('change',mode);
   mode();
   if(document.fonts)document.fonts.ready.then(schedule);

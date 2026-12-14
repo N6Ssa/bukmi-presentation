@@ -268,7 +268,7 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=10',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=11',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Publish matched motion contours for source copies, plus exact vector paths
