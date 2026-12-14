@@ -16,6 +16,7 @@ from shapely.geometry import Polygon, box, Point
 from shapely.ops import unary_union
 from shapely import affinity
 from alphabet_parts import parts
+from motion_geometry import prepare_source, build_motion
 
 root=Path(__file__).resolve().parents[1]
 font=TTFont(root/'fonts/bukmi.ttf'); gs=font.getGlyphSet(); cmap=font.getBestCmap()
@@ -64,7 +65,11 @@ def samples(ring,n=96):
  area=sum(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1] for i in range(n))
  if area<0:pts.reverse()
  start=min(range(n),key=lambda i:(round(pts[i][1],1),pts[i][0]));return pts[start:]+pts[:start]
-for form in forms:form['samples']=samples(geometry(form['path']).exterior)
+for form in forms:
+ shape=geometry(form['path']);form['samples']=samples(shape.exterior)
+ form['bounds']=list(shape.bounds)
+ motion=prepare_source(form['samples'],shape.bounds)
+ form['motionPoints']=motion['points'];form['motionSize']=motion['size']
 
 recipes={
  'А':'Два изгиба отражаем навстречу друг другу. Верх округляем, середину связываем поперечным штрихом; снизу оставляем узкий просвет.',
@@ -220,6 +225,10 @@ def make_glyph(ch):
    outline_pen=SVGPathPen(None);matrix=(bw/100 if i==0 else -bw/100,0,0,bh/100,bx0 if i==0 else bx0+bw,by0)
    parse_path(curve_d_path.rstrip(' Z'),TransformPen(outline_pen,matrix))
    entry['outlinePath']=outline_pen.getCommands()
+  if ch in 'АБВГДЁ':
+   source_form=form_by_id[kind]
+   try:entry['motion']=build_motion({'points':source_form['motionPoints'],'size':source_form['motionSize']},piece.intersection(ink),samples)
+   except ValueError as error:raise ValueError((ch,kind,str(error))) from error
   regions.append(entry)
  colored=unary_union([g for _,g in grouped]);exposed=ink.difference(colored)
  if ch=='Д':
@@ -259,11 +268,11 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=9',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=10',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
-# Scroll motion uses real vector transforms, so point-sampled morph targets are
-# unnecessary in the browser. Keep the published data small and paths exact.
+# Publish matched motion contours for source copies, plus exact vector paths
+# for the landing masks. Omit unused generation samples and full polygon rings.
 data={'metrics':metrics,'forms':[{k:v for k,v in form.items() if k!='samples'} for form in forms],
       'glyphs':[{k:([{rk:rv for rk,rv in r.items() if rk!='rings'} for r in v] if k=='regions' else v) for k,v in item.items() if k not in ('recipe','body','features','hasCuts')} for item in meta]}
 behavior=(root/'scripts/alphabet-system-behavior.js').read_text()

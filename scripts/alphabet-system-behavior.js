@@ -30,6 +30,39 @@
     const [a,b,c,d]=form.bounds,s=Math.min(home.w/(c-a),home.h/(d-b));
     return pose(home.x,home.y,s,s);
   }
+  function motherPose(source,p){
+    const t=ramp(p,.025,.09),i=source.index;
+    const x=layout.mobile?[90,230,370,510][i]:source.home.x;
+    const scale=source.pose.sx*mix(1,.32,t);
+    return pose(mix(source.home.x,x,t),mix(source.home.y,274,t),scale,scale);
+  }
+  function contourPath(rings){
+    return rings.map(ring=>'M'+ring.map(([x,y])=>x.toFixed(3)+' '+y.toFixed(3)).join('L')+'Z').join('');
+  }
+  function paintFlight(flight,p,handoff){
+    const t=clamp((p-flight.start)/flight.duration);
+    const visible=ramp(t,0,.065)*(1-handoff);
+    flight.path.setAttribute('opacity',visible*mix(1,flight.opacity,ramp(t,.70,.94)));
+    flight.path.dataset.flightProgress=t.toFixed(4);
+    if(visible<.0001)return;
+    // Copies first travel along the source rail, then grow into their slot.
+    // Delaying the vertical approach keeps later parts out of settled letters.
+    const lowerMobile=layout.mobile&&flight.to[1]>500;
+    const position=lowerMobile?
+      [mix(mix(flight.from[0],300,ramp(t,0,.25)),flight.to[0],ramp(t,.55,.80)),mix(flight.from[1],flight.to[1],ramp(t,.25,.62))]:
+      [mix(flight.from[0],flight.to[0],ramp(t,0,.72)),mix(flight.from[1],flight.to[1],ramp(t,.42,1))];
+    const morph=ramp(t,lowerMobile?.65:.52,.94),rotation=flight.motion.angle*ramp(t,lowerMobile?.58:.42,.94);
+    const size=mix(flight.sourceSize,flight.targetSize,morph),c=Math.cos(rotation),s=Math.sin(rotation);
+    const project=([x,y])=>[position[0]+(x*c-y*s)*size,position[1]+(x*s+y*c)*size];
+    const points=flight.sourcePoints.map((point,i)=>project([mix(point[0],flight.motion.points[i][0],morph),mix(point[1],flight.motion.points[i][1],morph)]));
+    const holes=(flight.motion.holes||[]).map(hole=>{
+      const grow=ramp(t,.82,.92);
+      return hole.points.map(point=>project([mix(hole.anchor[0],point[0],grow),mix(hole.anchor[1],point[1],grow)]));
+    });
+    flight.geometry.setAttribute('d',contourPath([points,...holes]));
+    const sharpen=ramp(t,.82,.94);flight.raw.setAttribute('opacity',1-sharpen);flight.masked.setAttribute('opacity',sharpen);
+    flight.path.setAttribute('stroke-opacity',ramp(t,.76,.98)*.5);
+  }
   function arrangeGrid(){
     const mobile=layout.mobile,cols=mobile?7:13,width=mobile?570:890;
     const gap=mobile?20:14,left=mobile?15:55,cap=mobile?56:50;
@@ -62,7 +95,7 @@
     layout={mobile:narrow.matches};arrangeGrid();
     canvas.replaceChildren();canvas.setAttribute('viewBox',layout.mobile?'0 0 600 800':'0 0 1000 540');
     const defs=create('defs',{},canvas);
-    const scene=create('g',{},canvas);
+    const scene=create('g',{},canvas),sources=new Map();
     const homes=layout.mobile?[
       {x:185,y:180,w:152,h:174},{x:415,y:180,w:132,h:132},
       {x:185,y:565,w:85,h:182},{x:415,y:565,w:85,h:182}
@@ -73,31 +106,48 @@
     BUKMI_SYSTEM.forms.forEach((form,i)=>{
       const home=homes[i],from=sourcePose(form,home);
       const path=create('path',{d:form.path,fill:form.color,transform:transformed(form,from,from,0)},scene);
-      originals.push(path);
+      const source={path,form,home,pose:from,index:i,lastLaunch:0};
+      path.dataset.sourceMother=form.id;sources.set(form.id,source);originals.push(source);
     });
     const glyphLayer=create('g',{},canvas);
+    const flightLayer=create('g',{'data-flight-layer':'true','pointer-events':'none'},canvas);
     BUKMI_SYSTEM.glyphs.forEach((glyph,index)=>{
       const isFocus=focusLetters.includes(glyph.char),start=isFocus?focusPose(glyph.char):gridPose(index),end=gridPose(index);
       const id=`scroll-g-${glyph.code}`;
       const clip=create('clipPath',{id},defs);create('path',{d:glyph.path},clip);
+      const globalInk=create('clipPath',{id:`${id}-flight-ink`},defs);
+      create('path',{d:glyph.path,transform:`translate(${start.x} ${start.y}) scale(${start.s})`},globalInk);
       const group=create('g',{'data-story-glyph':glyph.char},glyphLayer);
       const guide=create('path',{d:glyph.path,fill:glyph.baseInk||'#8c9daa',stroke:glyph.baseInk?'none':'#e8d9c2','stroke-width':.65,opacity:0},group);
+      const draft=create('path',{d:glyph.path,fill:'none',stroke:'#e8d9c2','stroke-width':.55,'stroke-dasharray':'2 4',opacity:0},group);
       const pieces=create('g',{'clip-path':`url(#${id})`,'data-exact-construction':glyph.char},group);
       const nodes=isFocus?glyph.regions.map((region,j)=>{
-        const form=forms.get(region.kind),[x0,y0,x1,y1]=region.bounds;
+        const form=forms.get(region.kind),source=sources.get(region.kind);
         const localId=`${id}-part-${j}`;
         const partClip=create('clipPath',{id:localId},defs);
         create('path',{d:region.path,'fill-rule':'evenodd'},partClip);
         const wrapper=create('g',{'clip-path':`url(#${localId})`},pieces);
-        // Animate the actual, already developed contour of a part. Its fixed
-        // mask and the glyph mask never permit a substitute hook to alter the
-        // letter's silhouette. No path morphing or mirrored raw primitives.
         const shape=create('path',{d:region.path,fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'data-piece':region.kind},wrapper);
-        const cx=(x0+x1)/2,cy=(y0+y1)/2;
-        const dx=region.kind==='curve'?(cx<metrics.canvasWidth/2?-13:13):region.kind==='straight'&&y1-y0>x1-x0?12:0;
-        const dy=region.kind==='organic'?-16:region.kind==='dot'?-20:region.kind==='straight'&&x1-x0>y1-y0?14:0;
-        return {shape,region,form,cx,cy,dx,dy,delay:focusLetters.indexOf(glyph.char)*.006+j*.006};
+        const launch=.10+focusLetters.indexOf(glyph.char)*.056+j*.003,duration=.075;
+        const landingClip=create('clipPath',{id:`${localId}-flight`},defs);
+        create('path',{d:region.path,transform:`translate(${start.x} ${start.y}) scale(${start.s})`},landingClip);
+        const flights=(region.motion||[]).map((motion,unit)=>{
+          const first=launch+unit*.002,to=[start.x+motion.center[0]*start.s,start.y+motion.center[1]*start.s];
+          const sourceAtLaunch=motherPose(source,first);
+          const from=[sourceAtLaunch.cx,sourceAtLaunch.cy];
+          const movingId=`${id}-flying-${j}-${unit}`,geometry=create('path',{id:movingId},defs);
+          const path=create('g',{fill:form.color,'fill-rule':'evenodd',opacity:0,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35*start.s,'stroke-opacity':0,'data-flight-source':form.id,'data-flight-letter':glyph.char},flightLayer);
+          const raw=create('use',{href:`#${movingId}`},path);
+          const clipped=create('g',{'clip-path':`url(#${id}-flight-ink)`},path);
+          const masked=create('use',{href:`#${movingId}`,'clip-path':`url(#${localId}-flight)`,opacity:0},clipped);
+          source.lastLaunch=Math.max(source.lastLaunch,first);
+          return {path,geometry,raw,masked,motion,from,to,start:first,duration,opacity:region.opacity,
+                  sourcePoints:form.motionPoints,sourceSize:form.motionSize*sourceAtLaunch.sx,targetSize:motion.size*start.s};
+        });
+        const landing=Math.max(launch+duration,...flights.map(f=>f.start+f.duration));
+        return {shape,region,flights,launch,landing};
       }):[];
+      const firstLaunch=isFocus?Math.min(...nodes.map(n=>n.launch)):0,lastLanding=isFocus?Math.max(...nodes.map(n=>n.landing)):0;
       const stock=create('g',{},group);
       glyph.regions.forEach(region=>create('path',{d:region.path,fill:forms.get(region.kind).color,opacity:region.opacity,stroke:glyph.baseInk&&region.kind==='curve'?'none':'#34453f','stroke-width':.35,'stroke-opacity':.5,'fill-rule':'evenodd'},stock));
       const outlines=create('g',{'clip-path':`url(#${id})`},group);
@@ -106,7 +156,7 @@
       const edge=create('g',{'clip-path':`url(#${id})`},group);
       create('path',{d:glyph.cutEdge,fill:'#f4b4d2'},edge);
       const final=create('path',{d:glyph.path,fill:'#efb0ce',opacity:0},group);
-      letters.push({glyph,index,isFocus,start,end,group,guide,pieces,nodes,stock,outlines,cut,edge,final,id});
+      letters.push({glyph,index,isFocus,start,end,group,guide,draft,pieces,nodes,firstLaunch,lastLanding,stock,outlines,cut,edge,final,id});
     });
     const annotations=create('g',{},canvas);
     const words=layout.mobile?[
@@ -128,8 +178,10 @@
     if(!force&&Math.abs(p-previous)<.00001)return;
     previous=p;story.dataset.progress=p.toFixed(5);
     const travel=ramp(p,.72,.82),finish=ramp(p,.965,.999);
-    const originalsOpacity=1-ramp(p,.075,.15);
-    originals.forEach(node=>node.setAttribute('opacity',originalsOpacity));
+    originals.forEach(source=>{
+      source.path.setAttribute('opacity',1-ramp(p,source.lastLaunch+.015,source.lastLaunch+.085));
+      source.path.setAttribute('transform',transformed(source.form,motherPose(source,p),motherPose(source,p),0));
+    });
     const details=ramp(p,.22,.33)*(1-ramp(p,.45,.54));
     callouts.forEach(node=>node.setAttribute('opacity',details));
     gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.82,.89)));
@@ -138,17 +190,20 @@
       const x=mix(start.x,end.x,travel),y=mix(start.y,end.y,travel),s=mix(start.s,end.s,travel);
       letter.group.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
       if(isFocus){
-        const reveal=ramp(p,.12,.19),joined=ramp(p,.41,.53);
+        const settled=ramp(p,letter.lastLanding-.015,letter.lastLanding+.020);
         letter.group.setAttribute('opacity',1);
-        letter.guide.setAttribute('opacity',ramp(p,.105,.17)*(1-finish)*(glyph.baseInk?1:mix(.24,.12,joined)));
-        letter.pieces.setAttribute('opacity',reveal*(1-finish));
+        letter.guide.setAttribute('opacity',settled*(1-finish)*(glyph.baseInk?1:.12));
+        letter.draft.setAttribute('opacity',ramp(p,letter.firstLaunch+.012,letter.firstLaunch+.028)*(1-ramp(p,letter.lastLanding,letter.lastLanding+.05))*.12);
+        letter.pieces.setAttribute('opacity',1-finish);
+        let docked=0;
         for(const node of letter.nodes){
-          const t=ramp(p,.14+node.delay,.35+node.delay),scale=mix(.84,1,t);
-          node.shape.setAttribute('transform',`translate(${node.dx*(1-t)} ${node.dy*(1-t)}) translate(${node.cx} ${node.cy}) scale(${scale}) translate(${-node.cx} ${-node.cy})`);
-          node.shape.setAttribute('opacity',node.region.opacity);
+          const handoff=ramp(p,node.landing-.015,node.landing+.006);docked+=handoff;
+          node.shape.setAttribute('opacity',node.region.opacity*handoff);
+          node.shape.dataset.docked=handoff.toFixed(4);
+          for(const flight of node.flights)paintFlight(flight,p,handoff);
         }
         letter.stock.setAttribute('opacity',0);
-        letter.outlines.setAttribute('opacity',ramp(p,.33,.46)*(1-finish)*.45);
+        letter.outlines.setAttribute('opacity',docked/letter.nodes.length*(1-finish)*.45);
         // The pink operands show material removed at the cut stage, then disappear.
         // Their geometry stays within the convex envelope of the original glyph.
         letter.cut.setAttribute('opacity',ramp(p,.52,.57)*(1-ramp(p,.60,.70)));
@@ -161,6 +216,7 @@
         const appear=ramp(p,.82+delay,.865+delay);
         letter.group.setAttribute('opacity',appear);
         letter.guide.setAttribute('opacity',(1-finish)*(glyph.baseInk?1:.12));
+        letter.draft.setAttribute('opacity',0);
         letter.pieces.setAttribute('opacity',0);
         letter.stock.setAttribute('clip-path',`url(#${letter.id})`);
         letter.stock.setAttribute('opacity',1-finish);
@@ -173,8 +229,8 @@
     }
     let stage=0;for(let i=1;i<5;i++)if(p>=boundaries[i])stage=i;
     copies.forEach((copy,i)=>{
-      const incoming=i===0?1:ramp(p,boundaries[i]-.012,boundaries[i]+.012);
-      const outgoing=i===4?0:ramp(p,boundaries[i+1]-.012,boundaries[i+1]+.012);
+      const incoming=i===0?1:ramp(p,boundaries[i],boundaries[i]+.012);
+      const outgoing=i===4?0:ramp(p,boundaries[i+1]-.012,boundaries[i+1]);
       const opacity=incoming*(1-outgoing);
       copy.style.opacity=opacity;copy.style.transform=`translateY(${(1-incoming)*12-outgoing*12}px)`;
       copy.setAttribute('aria-hidden',String(i!==stage));
