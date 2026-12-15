@@ -15,10 +15,10 @@
   const demonstrations=['А','Б','В','Ё'];
   const starts=[.14,.32,.50,.68];
   const explanations=[
-    'Два изгиба разворачиваем навстречу друг другу. Мягкий штрих округляет верх, ровный соединяет нижнюю часть.',
-    'Повторяем изгиб и меняем его масштаб. Слева ставим ровный штрих, справа — мягкий.',
-    'Изгибы разворачиваем в две стороны. Мягкий штрих формирует левую часть, ровный — середину.',
-    'Изгибы соединяем в силуэт. Мягкий штрих связывает части, а точку повторяем дважды.'
+    'Два изгиба образуют левую и правую опоры. Их соединяет поперечный штрих.',
+    'Слева — прямой штрих. Справа — округлая часть с короткой горизонтальной прорезью.',
+    'Слева — округлая часть, в центре — вертикальный штрих. Два изгиба образуют верхнюю и нижнюю половины.',
+    'Два изгиба и мягкий штрих составляют Е. Две копии точки превращают её в Ё.'
   ];
   const NS='http://www.w3.org/2000/svg';
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -246,7 +246,7 @@
     }
     let active=0;for(let i=1;i<starts.length;i++)if(p>=starts[i]-.015)active=i;
     story.dataset.demonstration=demonstrations[active];
-    copies[1].querySelector('h3').textContent='Из фигур — буква '+demonstrations[active];
+    copies[1].querySelector('h3').textContent='Буква '+demonstrations[active];
     copies[1].querySelector('p').textContent=explanations[active];
     let stage=0;for(let i=1;i<5;i++)if(p>=boundaries[i])stage=i;
     copies.forEach((copy,i)=>{

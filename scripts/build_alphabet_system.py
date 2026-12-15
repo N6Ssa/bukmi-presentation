@@ -258,7 +258,7 @@ for name,chars in [('Кириллица','АБВГДЕЁЖЗИЙКЛМНОПРС
  alphabets+=f'<div class="fallback-alphabet"><h3>{name}</h3><div class="fallback-glyphs">'
  for ch in chars:alphabets+=f'<div aria-label="Буква {ch}">{make_glyph(ch)}</div>'
  alphabets+='</div></div>'
-fallback=sources+'<p class="story-fallback-note">Повторяем исходные элементы, меняем их масштаб и направление, соединяем и уточняем силуэт. Вырезы выделены розовым; цветные части показывают роль форм во всём алфавите.</p>'+alphabets
+fallback=sources+'<p class="story-fallback-note">Цвета обозначают исходные формы. Один элемент может встречаться в букве несколько раз, с разным поворотом и размером. Вырезы отмечены розовым.</p>'+alphabets
 section=(root/'scripts/alphabet-story.html').read_text().replace('{{FALLBACK}}',fallback).rstrip()
 p=root/'index.html';page=p.read_text();a=page.index('<section class="section foundations"');b=page.index('</section>',a)+10
 while b<len(page) and page[b] in '\r\n':b+=1
@@ -268,7 +268,7 @@ a=page.find('/* Scroll story:')
 if a<0:a=page.index('.source-form-grid{')
 b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=11',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=12',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Publish matched motion contours for source copies, plus exact vector paths
