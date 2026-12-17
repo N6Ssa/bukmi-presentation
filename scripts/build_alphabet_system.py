@@ -253,22 +253,19 @@ def make_glyph(ch):
 
 def source_svg(form):return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{form["view"]}" aria-hidden="true"><path fill="{form["color"]}" d="{form["path"]}"/></svg>'
 sources='<div class="fallback-sources">'+''.join(f'<figure aria-label="{form["name"]}">{source_svg(form)}</figure>' for form in forms)+'</div>'
-alphabets=''
-for name,chars in [('Кириллица','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'),('Латиница','ABCDEFGHIJKLMNOPQRSTUVWXYZ')]:
- alphabets+=f'<div class="fallback-alphabet"><h3>{name}</h3><div class="fallback-glyphs">'
- for ch in chars:alphabets+=f'<div aria-label="Буква {ch}">{make_glyph(ch)}</div>'
- alphabets+='</div></div>'
-fallback=sources+'<p class="story-fallback-note">Цвета обозначают исходные формы. Один элемент может встречаться в букве несколько раз, с разным поворотом и размером. Вырезы отмечены розовым.</p>'+alphabets
+for ch in 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ':make_glyph(ch)
+alphabets='<div class="fallback-glyphs">'+''.join(f'<svg viewBox="0 0 280 215" role="img" aria-label="Буква {g["char"]}"><path d="{g["path"]}" fill="currentColor"/></svg>' for g in meta if g['char'] in 'АБВГДЁ')+'</div>'
+fallback=sources+'<p class="story-fallback-note">Исходные фигуры меняют размер и поворот. Готовые буквы показаны ниже.</p>'+alphabets
 section=(root/'scripts/alphabet-story.html').read_text().replace('{{FALLBACK}}',fallback).rstrip()
 p=root/'index.html';page=p.read_text();a=page.index('<section class="section foundations"');b=page.index('</section>',a)+10
 while b<len(page) and page[b] in '\r\n':b+=1
 page=page[:a]+section+page[b:]
 css=(root/'assets/alphabet-system.css').read_text()
 a=page.find('/* Scroll story:')
-if a<0:a=page.index('.source-form-grid{')
-b=page.index('</style>',a);page=page[:a]+css+page[b:]
+if a>=0:
+ b=page.index('</style>',a);page=page[:a]+css+page[b:]
 import re
-page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=12',page)
+page=re.sub(r'assets/alphabet-system.js(?:\?v=[^"\s]+)?','assets/alphabet-system.js?v=13',page)
 p.write_text(page)
 for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 # Publish matched motion contours for source copies, plus exact vector paths
@@ -276,7 +273,8 @@ for form in forms:form['bounds']=list(geometry(form['path']).bounds)
 data={'metrics':metrics,'forms':[{k:v for k,v in form.items() if k!='samples'} for form in forms],
       'glyphs':[{k:([{rk:rv for rk,rv in r.items() if rk!='rings'} for r in v] if k=='regions' else v) for k,v in item.items() if k not in ('recipe','body','features','hasCuts')} for item in meta]}
 behavior=(root/'scripts/alphabet-system-behavior.js').read_text()
-(root/'assets/alphabet-system.js').write_text('const BUKMI_SYSTEM='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n'+behavior)
+public_data={**data,'glyphs':[g for g in data['glyphs'] if g['char'] in 'АБВГДЁ']}
+(root/'assets/alphabet-system.js').write_text('const BUKMI_SYSTEM='+json.dumps(public_data,ensure_ascii=False,separators=(',',':'))+';\n'+behavior)
 (root/'assets/alphabet-system-data.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
 (root/'assets/alphabet-system-validation.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2))
 print('Built scroll story with',len(meta),'complete glyphs. All silhouette and lower-contour checks passed.')

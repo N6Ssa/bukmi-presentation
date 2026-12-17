@@ -190,14 +190,14 @@
     const p=clamp(-rect.top/range);
     if(!force&&Math.abs(p-previous)<.00001)return;
     previous=p;story.dataset.progress=p.toFixed(5);
-    const travel=ramp(p,.90,.96),finish=ramp(p,.993,1);
+    const travel=0,finish=ramp(p,.94,.985);
     originals.forEach(source=>{
       source.path.setAttribute('opacity',1-ramp(p,.82,.855));
       source.path.setAttribute('transform',transformed(source.form,motherPose(source,p),motherPose(source,p),0));
     });
     const details=ramp(p,.855,.87)*(1-ramp(p,.89,.92));
     callouts.forEach(node=>node.setAttribute('opacity',details));
-    gridLabels.forEach(node=>node.setAttribute('opacity',ramp(p,.96,.985)));
+    gridLabels.forEach(node=>node.setAttribute('opacity',0));
     for(const letter of letters){
       const {isFocus,isDemo,start,joined,end,glyph,index}=letter;
       const current=isFocus&&p>=.845?joined:start;
@@ -262,7 +262,7 @@
       story.querySelector('#story-counter').textContent=`0${stage+1} / 05`;
       chapters.forEach((chapter,i)=>{chapter.classList.toggle('is-current',i===stage);if(i===stage)chapter.setAttribute('aria-current','step');else chapter.removeAttribute('aria-current');});
     }
-    story.querySelector('#story-scroll-label').textContent=p>.99?'ДАЛЬШЕ — РАЗРАБОТКА':p>=.12&&p<.845?'СОБИРАЕМ '+demonstrations[active]+' — ЛИСТАЙ НИЖЕ':'ЛИСТАЙ НИЖЕ';
+    story.querySelector('#story-scroll-label').textContent=p>.99?'ДАЛЬШЕ — КАССА':p>=.12&&p<.845?'СОБИРАЕМ '+demonstrations[active]+' — ЛИСТАЙ НИЖЕ':'ЛИСТАЙ НИЖЕ';
   }
   // Scroll events are already coalesced by the browser. Render immediately so
   // embedded WebKit views cannot leave the scene waiting for a suspended RAF.
