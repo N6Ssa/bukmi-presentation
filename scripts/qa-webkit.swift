@@ -1,4 +1,4 @@
-// macOS browser smoke test. Usage: swift qa-webkit.swift URL WIDTH HEIGHT PNG [tests|hero|glyphs|try|zine|forms|forms-end|glyph-dialog|reduced]
+// macOS browser smoke test. Usage: swift qa-webkit.swift URL WIDTH HEIGHT PNG [tests|hero|glyphs|try|zine|forms|forms-end|reduced]
 import AppKit
 import WebKit
 let args=CommandLine.arguments
@@ -17,17 +17,11 @@ class Delegate:NSObject,WKNavigationDelegate{
    let js="""
    (()=>{
    const results={step:'\(step)',width:innerWidth,height:innerHeight,errors:qaErrors,overflow:document.documentElement.scrollWidth>innerWidth};
-   results.count=document.querySelectorAll('.glyph-cell').length;
+   results.alphabets=[...document.querySelectorAll('#glyphs .alphabet')].map(e=>e.textContent);results.count=results.alphabets.join('').length;
    results.headings=[...document.querySelectorAll('h2')].filter(e=>e.getBoundingClientRect().width).map(e=>[e.textContent,getComputedStyle(e).fontFamily]);
    results.loaded=document.body.dataset.loaded;results.fonts=[...document.fonts].map(f=>[f.family,f.status]);results.heroFont=getComputedStyle(document.querySelector('h1')).font;results.heroWidth=document.querySelector('h1').getBoundingClientRect().width;
    if('\(step)'==='tests'){
      const click=s=>document.querySelector(s).click();
-     click('[data-filter=latin]');results.latin=[...document.querySelectorAll('.glyph-cell')].filter(b=>!b.hidden).length;
-     click('[data-filter=cyrillic]');results.cyrillic=[...document.querySelectorAll('.glyph-cell')].filter(b=>!b.hidden).length;
-     click('[data-filter=digits]');results.digits=[...document.querySelectorAll('.glyph-cell')].filter(b=>!b.hidden).length;
-     const digit=[...document.querySelectorAll('.glyph-cell')].find(b=>!b.hidden);digit.click();results.dialogOpen=document.querySelector('#glyph-dialog').open;
-     results.glyphBefore=document.querySelector('#glyph-title').textContent;click('#glyph-next');results.glyphAfter=document.querySelector('#glyph-title').textContent;document.querySelector('#glyph-dialog').close();
-     click('[data-filter=all]');
      const t=document.querySelector('#type-text');t.value='ЛЕТО ЁЖ ABC xyz 012';t.dispatchEvent(new Event('input',{bubbles:true}));
      const sz=document.querySelector('#type-size');sz.value=120;sz.dispatchEvent(new Event('input'));
      const tr=document.querySelector('#type-tracking');tr.value=.075;tr.dispatchEvent(new Event('input'));
@@ -37,13 +31,12 @@ class Delegate:NSObject,WKNavigationDelegate{
      click('#type-reset');results.reset={text:t.value,size:t.style.fontSize,tracking:t.style.letterSpacing,align:t.style.textAlign};
      click('[data-zine-page=\"1\"]');results.zine={open:document.querySelector('#zine-dialog').open,title:document.querySelector('#zine-title').textContent,src:document.querySelector('#zine-large').getAttribute('src')};document.querySelector('#zine-dialog').close();
    }
-   if('\(step)'==='glyph-dialog'){document.querySelectorAll('.glyph-cell')[4].click();}
-   else if('\(step)'==='forms'){const s=document.querySelector('#type-story');scrollTo({top:s.offsetTop+document.querySelector('#forms').offsetTop+(s.offsetHeight-innerHeight)*.205,behavior:'instant'});dispatchEvent(new Event('scroll'));}
+   if('\(step)'==='forms'){const s=document.querySelector('#type-story');scrollTo({top:s.offsetTop+document.querySelector('#forms').offsetTop+(s.offsetHeight-innerHeight)*.205,behavior:'instant'});dispatchEvent(new Event('scroll'));}
    else if('\(step)'==='forms-end'){const s=document.querySelector('#type-story');scrollTo({top:document.querySelector('#forms').offsetTop+(s.offsetHeight-innerHeight)*.998,behavior:'instant'});dispatchEvent(new Event('scroll'));}
    else if('\(step)'==='reduced'){document.querySelector('#forms').scrollIntoView({behavior:'instant'});results.static=document.querySelector('#type-story').classList.contains('is-static');}
    else if(!['hero','tests'].includes('\(step)'))document.querySelector('#\(step)').scrollIntoView({behavior:'instant'});
    if(results.overflow||results.errors.length||results.count!==69)throw new Error('Layout or script failure: '+JSON.stringify(results));
-   if('\(step)'==='tests'&&(results.latin!==26||results.cyrillic!==33||results.digits!==10||!results.dialogOpen||results.glyphBefore===results.glyphAfter||results.tester.size!=='120px'||results.tester.tracking!=='0.075em'||results.tester.align!=='right'||results.tester.color!=='rgb(128, 0, 25)'||results.tester.bg!=='rgb(156, 193, 231)'||results.reset.text!=='ЛЕТО ЁЖ ABC xyz 012'||!results.zine.open||!results.zine.src.endsWith('-2.jpg')))throw new Error('Interaction regression: '+JSON.stringify(results));
+   if('\(step)'==='tests'&&(results.alphabets.length!==3||results.alphabets[0].length!==33||results.alphabets[1].length!==26||results.alphabets[2].length!==10||results.tester.size!=='120px'||results.tester.tracking!=='0.075em'||results.tester.align!=='right'||results.tester.color!=='rgb(128, 0, 25)'||results.tester.bg!=='rgb(156, 193, 231)'||results.reset.text!=='ЛЕТО ЁЖ ABC xyz 012'||!results.zine.open||!results.zine.src.endsWith('-2.jpg')))throw new Error('Interaction regression: '+JSON.stringify(results));
    if('\(step)'==='reduced'&&!results.static)throw new Error('Reduced motion must be static');
    return JSON.stringify(results);
    })();
