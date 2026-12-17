@@ -22,6 +22,21 @@ class Delegate:NSObject,WKNavigationDelegate{
    results.loaded=document.body.dataset.loaded;results.fonts=[...document.fonts].map(f=>[f.family,f.status]);results.heroFont=getComputedStyle(document.querySelector('h1')).font;results.heroWidth=document.querySelector('h1').getBoundingClientRect().width;
    if('\(step)'==='tests'){
      const click=s=>document.querySelector(s).click();
+     const samples=document.querySelector('#specimens');
+     const shown=()=>samples.querySelector('figure:not([hidden]) text').textContent;
+     const items=[...samples.querySelectorAll('.specimens-choices button')];
+     const prev=samples.querySelector('[data-step="-1"]'),next=samples.querySelector('[data-step="1"]');
+     prev.click();
+     if(shown()!==items[items.length-1].textContent)throw new Error('Previous sample did not wrap');
+     next.click();
+     if(shown()!==items[0].textContent)throw new Error('Next sample did not wrap');
+     for(const item of items){
+       item.click();
+       if(shown()!==item.textContent || samples.querySelectorAll('figure:not([hidden])').length!==1)throw new Error('Specimen selection failed');
+     }
+     next.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+     if(shown()!==items[0].textContent)throw new Error('Specimen keyboard control failed');
+     results.samples=items.map(b=>b.textContent);
      const t=document.querySelector('#type-text');t.value='ЛЕТО ЁЖ ABC xyz 012';t.dispatchEvent(new Event('input',{bubbles:true}));
      const sz=document.querySelector('#type-size');sz.value=120;sz.dispatchEvent(new Event('input'));
      const tr=document.querySelector('#type-tracking');tr.value=.075;tr.dispatchEvent(new Event('input'));
