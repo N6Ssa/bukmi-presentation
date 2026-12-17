@@ -65,8 +65,8 @@ dialog{background:var(--paper);color:var(--green);padding:25px;border:0;max-widt
 .specimens-stage figure,.specimens-stage svg {display:block;width:100%;height:100%}
 .specimens-stage figure[hidden] {display:none}
 .specimens-stage text {font:400 1000px Bukmi,sans-serif;fill:var(--green);font-kerning:none}
-.specimens-stage tspan:nth-child(even),.specimens-stage figure:nth-child(4) tspan {fill:var(--burgundy)}
-.specimens-choices {display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #123d3255}
+.specimens-stage tspan:nth-child(even) {fill:var(--burgundy)}
+.specimens-choices {display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #123d3255}
 .specimens-choices button {
   position:relative;
   padding-block:18px 4px;
@@ -84,6 +84,10 @@ dialog{background:var(--paper);color:var(--green);padding:25px;border:0;max-widt
   .specimens-controls {width:100%;font-size:13px}
   .specimens-controls button:first-child {justify-content:start}
   .specimens-controls button:last-child {justify-content:end}
-  .specimens-choices {grid-template-columns:repeat(5,1fr) 1.65fr}
   .specimens-choices button {font-size:13px;letter-spacing:0;padding:12px 0 4px}
+}
+@media(max-width:480px) {
+  .specimens-choices {grid-template-columns:repeat(12,1fr);border-top:none}
+  .specimens-choices button {grid-column:span 3;border-top:1px solid #123d3255;padding:6px 0}
+  .specimens-choices button:nth-child(n+5) {grid-column:span 4}
 }
