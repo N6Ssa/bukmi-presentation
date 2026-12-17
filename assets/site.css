@@ -43,51 +43,64 @@ dialog{background:var(--paper);color:var(--green);padding:25px;border:0;max-widt
 #glyphs .alphabet{font-family:Bukmi,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(25px,4.4vw,65px);line-height:1.65;overflow-wrap:anywhere;letter-spacing:6px;border-top:1px solid #8a9b85;padding-top:35px;font-synthesis:none}
 @media(max-width:650px){#intro.hero{min-height:750px}#intro h1{font-size:23vw}#intro .eyebrow{font-size:12px;letter-spacing:2px}#intro .hero-bottom{gap:20px;bottom:30px}#intro .hero-bottom>span:last-child{display:none}#glyphs{padding:65px 6%}#glyphs .section-title{display:block}#glyphs .section-title span{display:block;margin-top:20px}}
 
-/* One specimen per screen. Each viewBox follows the font's advance widths and cap height. */
-#specimens {
-  background:var(--pink);
-  color:var(--green);
-  height:clamp(470px,100svh,1150px);
-  scroll-margin-top:-24px;
-  padding-block:clamp(28px,6svh,76px) clamp(20px,4svh,52px);
-  display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;
-  gap:clamp(22px,6svh,80px);
-}
-.specimens-head,.specimens-controls {display:flex;align-items:center;justify-content:space-between}
-.specimens-head {gap:20px;align-items:flex-end}
+/* Without motion or JavaScript the words form an ordinary vertical list. */
+#specimens {background:var(--pink);color:var(--green);scroll-margin-top:-24px}
+.specimens-head {display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
 .specimens-head .eyebrow {margin-bottom:16px}
-.specimens-controls {gap:16px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.specimens button {background:none;padding:0;min-height:44px}
-.specimens-controls button {width:48px;display:grid;place-items:center}
-.specimens-controls svg {width:30px;fill:none;stroke:currentColor;stroke-width:1.6}
-.specimens-stage {min-height:0;min-width:0}
-.specimens-stage figure,.specimens-stage svg {display:block;width:100%;height:100%}
-.specimens-stage figure[hidden] {display:none}
+.specimens-stage {display:grid;gap:var(--space);margin-top:var(--space)}
+.specimens-stage svg {display:block;width:100%;height:auto;max-height:62svh}
 .specimens-stage text {font:400 1000px Bukmi,sans-serif;fill:var(--green);font-kerning:none}
 .specimens-stage tspan:nth-child(even) {fill:var(--burgundy)}
-.specimens-choices {display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #123d3255}
-.specimens-choices button {
-  position:relative;
-  padding-block:18px 4px;
-  font-size:clamp(14px,1.35vw,22px);
-  letter-spacing:.04em;
+.specimens-index,.specimens-status {display:none}
+
+.specimens.is-scrolling {height:calc(100svh + var(--word-count) * 58svh)}
+.is-scrolling .specimens-panel {
+  position:sticky;top:0;height:100svh;
+  padding-block:clamp(20px,6svh,76px) clamp(16px,4svh,52px);
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(14px,5svh,76px);
 }
-.specimens-choices button[aria-pressed=true] {font-weight:500;color:var(--burgundy)}
-.specimens-choices button[aria-pressed=true]::before {
+.is-scrolling .specimens-status {
+  display:flex;align-items:center;gap:32px;
+  font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.is-scrolling .specimens-stage {position:relative;display:block;overflow:hidden;min-width:0;margin:0}
+.is-scrolling .specimens-stage svg {height:100%;max-height:none}
+.is-scrolling .specimens-stage figure {
+  position:absolute;inset:0;opacity:0;transform:translateY(78%) scale(.86);
+}
+.is-scrolling figure[data-position="before"] {transform:translateY(-78%) scale(.86)}
+.is-scrolling figure[data-position="current"] {opacity:1;transform:translateY(0) scale(1)}
+.is-scrolling .specimens-stage .is-moving {
+  transition:transform .65s cubic-bezier(.45,0,.2,1),opacity .48s ease-in-out;
+}
+.is-scrolling .specimens-index {
+  display:grid;grid-template-columns:repeat(var(--word-count),1fr);margin:0;padding:0;
+  list-style:none;text-align:center;border-top:1px solid #123d3255;
+}
+.specimens-index li {
+  position:relative;padding-block:18px 4px;font-size:clamp(14px,1.35vw,22px);
+  letter-spacing:.04em;transition:color .35s;
+}
+.specimens-index li::before {
   content:"";position:absolute;inset:-2px 0 auto;height:3px;background:currentColor;
+  transform:scaleX(0);transition:transform .4s ease;
 }
-@media(hover:hover) {.specimens button:hover {color:var(--burgundy)}}
+.specimens-index .is-current {font-weight:500;color:var(--burgundy)}
+.specimens-index .is-current::before {transform:scaleX(1)}
 @media(max-width:700px) {
-  #specimens {height:clamp(470px,82svh,720px);gap:22px}
   .specimens-head {flex-direction:column;align-items:flex-start;gap:14px}
-  .specimens-controls {width:100%;font-size:13px}
-  .specimens-controls button:first-child {justify-content:start}
-  .specimens-controls button:last-child {justify-content:end}
-  .specimens-choices button {font-size:13px;letter-spacing:0;padding:12px 0 4px}
+  .is-scrolling .specimens-status {width:100%;justify-content:space-between;font-size:13px}
+  .specimens-index li {font-size:13px;letter-spacing:0;padding:12px 0 4px}
 }
 @media(max-width:480px) {
-  .specimens-choices {grid-template-columns:repeat(12,1fr);border-top:none}
-  .specimens-choices button {grid-column:span 3;border-top:1px solid #123d3255;padding:6px 0}
-  .specimens-choices button:nth-child(n+5) {grid-column:span 4}
+  .is-scrolling .specimens-index {grid-template-columns:repeat(12,1fr);border-top:none}
+  .specimens-index li {grid-column:span 3;border-top:1px solid #123d3255;padding:10px 0}
+  .specimens-index li:nth-child(n+5) {grid-column:span 4}
+}
+@media(max-height:500px) {
+  .is-scrolling .specimens-panel {padding-block:12px;gap:10px}
+  .specimens-head .eyebrow {display:none}
+  .specimens-head {gap:4px}
+  .specimens-head h2 {font-size:24px}
+  .specimens-index li {padding-block:5px}
 }

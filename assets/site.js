@@ -1,28 +1,45 @@
 (() => {
   'use strict';
+  // Keep the page in control of scrolling, including touch, Page Down and reverse travel.
   const specimens=document.querySelector('#specimens');
-  const choices=[...specimens.querySelectorAll('.specimens-choices button')];
-  const drawings=specimens.querySelectorAll('figure');
-  let active=0;
-  function showSpecimen(index){
-    active=(index+choices.length)%choices.length;
-    choices.forEach((button,i)=>{
-      button.setAttribute('aria-pressed',String(i===active));
-      drawings[i].hidden=i!==active;
+  const panel=specimens.querySelector('.specimens-panel');
+  const words=[...panel.querySelectorAll('figure')];
+  const labels=panel.querySelectorAll('.specimens-index li');
+  const counter=panel.querySelector('.specimens-counter');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const number=n=>String(n).padStart(2,'0');
+  let active=-1;
+
+  function updateWord(){
+    if(reduced.matches)return;
+    const rect=specimens.getBoundingClientRect();
+    const distance=rect.height-panel.offsetHeight;
+    const progress=Math.min(1,Math.max(0,-rect.top/Math.max(1,distance)));
+    const index=Math.min(words.length-1,Math.floor(progress*words.length));
+    if(index===active)return;
+
+    // Only animate the two involved words, even on a large jump through the page.
+    words.forEach((word,i)=>{
+      word.classList.toggle('is-moving',active!==-1 && (i===active || i===index));
+      word.dataset.position=i<index?'before':i>index?'after':'current';
+      labels[i].classList.toggle('is-current',i===index);
     });
-    const number=n=>String(n).padStart(2,'0');
-    specimens.querySelector('output').textContent=number(active+1)+' / '+number(choices.length);
+    active=index;
+    counter.textContent=number(index+1)+' / '+number(words.length);
   }
-  choices.forEach((button,i)=>button.addEventListener('click',()=>showSpecimen(i)));
-  specimens.querySelectorAll('[data-step]').forEach(button=>{
-    button.addEventListener('click',()=>showSpecimen(active+Number(button.dataset.step)));
-  });
-  specimens.addEventListener('keydown',event=>{
-    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-    event.preventDefault();
-    showSpecimen(active+(event.key==='ArrowRight'?1:-1));
-    if(choices.includes(event.target))choices[active].focus({preventScroll:true});
-  });
+
+  function setupWords(){
+    active=-1;
+    specimens.style.setProperty('--word-count',words.length);
+    specimens.classList.toggle('is-scrolling',!reduced.matches);
+    updateWord();
+  }
+  setupWords();
+  reduced.addEventListener('change',setupWords);
+  addEventListener('scroll',updateWord,{passive:true});
+  addEventListener('resize',updateWord,{passive:true});
+  addEventListener('pageshow',updateWord);
+  document.fonts.ready.then(updateWord);
 
   // Native textarea preserves paste, selection, undo and composition events.
   const text=document.querySelector('#type-text'),size=document.querySelector('#type-size'),tracking=document.querySelector('#type-tracking'),color=document.querySelector('#type-color'),surface=document.querySelector('#type-surface');

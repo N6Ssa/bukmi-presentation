@@ -23,20 +23,25 @@ class Delegate:NSObject,WKNavigationDelegate{
    if('\(step)'==='tests'){
      const click=s=>document.querySelector(s).click();
      const samples=document.querySelector('#specimens');
-     const shown=()=>samples.querySelector('figure:not([hidden]) text').textContent;
-     const items=[...samples.querySelectorAll('.specimens-choices button')];
-     const prev=samples.querySelector('[data-step="-1"]'),next=samples.querySelector('[data-step="1"]');
-     prev.click();
-     if(shown()!==items[items.length-1].textContent)throw new Error('Previous sample did not wrap');
-     next.click();
-     if(shown()!==items[0].textContent)throw new Error('Next sample did not wrap');
-     for(const item of items){
-       item.click();
-       if(shown()!==item.textContent || samples.querySelectorAll('figure:not([hidden])').length!==1)throw new Error('Specimen selection failed');
+     const panel=samples.querySelector('.specimens-panel');
+     const start=samples.getBoundingClientRect().top+scrollY;
+     const span=samples.offsetHeight-panel.offsetHeight;
+     const words=['ЮГ','ЖИВО','ШУМ','БУМ','JOY','FOX','JUICY'];
+     const go=position=>{
+       scrollTo({top:position,behavior:'instant'});
+       dispatchEvent(new Event('scroll'));
+     };
+     results.samples=[];
+     for(const i of [0,1,2,3,4,5,6,5,4,3,2,1,0,6]){
+       go(start+span*(i+.5)/words.length);
+       const selected=samples.querySelector('figure[data-position=current]');
+       if(!selected || selected.textContent!==words[i] || samples.querySelector('.is-current').textContent!==words[i])throw new Error('Wrong word at '+i);
+       if(Math.abs(panel.getBoundingClientRect().top)>1)throw new Error('Specimen screen moved while scrolling');
+       results.samples.push(selected.textContent);
      }
-     next.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
-     if(shown()!==items[0].textContent)throw new Error('Specimen keyboard control failed');
-     results.samples=items.map(b=>b.textContent);
+     go(start+span+120);
+     if(panel.getBoundingClientRect().top>-110)throw new Error('Specimens did not release before tester');
+     go(0);
      const t=document.querySelector('#type-text');t.value='ЛЕТО ЁЖ ABC xyz 012';t.dispatchEvent(new Event('input',{bubbles:true}));
      const sz=document.querySelector('#type-size');sz.value=120;sz.dispatchEvent(new Event('input'));
      const tr=document.querySelector('#type-tracking');tr.value=.075;tr.dispatchEvent(new Event('input'));
@@ -48,7 +53,7 @@ class Delegate:NSObject,WKNavigationDelegate{
    }
    if('\(step)'==='forms'){const s=document.querySelector('#type-story');scrollTo({top:s.offsetTop+document.querySelector('#forms').offsetTop+(s.offsetHeight-innerHeight)*.205,behavior:'instant'});dispatchEvent(new Event('scroll'));}
    else if('\(step)'==='forms-end'){const s=document.querySelector('#type-story');scrollTo({top:document.querySelector('#forms').offsetTop+(s.offsetHeight-innerHeight)*.998,behavior:'instant'});dispatchEvent(new Event('scroll'));}
-   else if('\(step)'==='reduced'){document.querySelector('#forms').scrollIntoView({behavior:'instant'});results.static=document.querySelector('#type-story').classList.contains('is-static');}
+   else if('\(step)'==='reduced'){document.querySelector('#forms').scrollIntoView({behavior:'instant'});results.static=document.querySelector('#type-story').classList.contains('is-static')&&[...document.querySelectorAll('#specimens figure')].every(f=>getComputedStyle(f).opacity==='1'&&getComputedStyle(f).position==='static');}
    else if(!['hero','tests'].includes('\(step)'))document.querySelector('#\(step)').scrollIntoView({behavior:'instant'});
    if(results.overflow||results.errors.length||results.count!==69)throw new Error('Layout or script failure: '+JSON.stringify(results));
    if('\(step)'==='tests'&&(results.alphabets.length!==3||results.alphabets[0].length!==33||results.alphabets[1].length!==26||results.alphabets[2].length!==10||results.tester.size!=='120px'||results.tester.tracking!=='0.075em'||results.tester.align!=='right'||results.tester.color!=='rgb(128, 0, 25)'||results.tester.bg!=='rgb(156, 193, 231)'||results.reset.text!=='ЛЕТО ЁЖ ABC xyz 012'||!results.zine.open||!results.zine.src.endsWith('-2.jpg')))throw new Error('Interaction regression: '+JSON.stringify(results));
